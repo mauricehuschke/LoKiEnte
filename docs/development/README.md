@@ -36,6 +36,24 @@ credentials, local installation data, embedded archives and Git author metadata.
 Use synthetic test data and the public GitHub username/no-reply address for commits.
 Never commit reports, runtime profiles, private example projects or tokens.
 
+## Local Git workflow
+
+Work directly in the existing project directory and use the local `git` CLI
+for branches, staging, commits, tags, fetches and pushes. Confirm the repository
+root, active branch and working-tree status before changing files. Review the
+staged diff and commit the intended files locally before pushing them.
+
+Do not publish source changes through GitHub connectors, Git data APIs or the
+web editor. If local Git writes or authentication are blocked, report the blocker
+and pending changes instead of publishing through another interface. PR/release
+metadata and asset uploads may use GitHub tooling; source commits and pushed
+release tags must originate in this checkout. See [AGENTS.md](../../AGENTS.md).
+
+After merging a PR, fetch and fast-forward the local target branch. Verify local
+`HEAD` against the intended remote commit and check `git status --short --branch`
+before reporting completion. Preserve and explicitly report remaining user
+changes; never reset or clean them away to make the status appear clean.
+
 ## Build the installer
 
 Use Python 3 and Windows PowerShell 7 on the development machine. Edit sources in
@@ -62,6 +80,10 @@ reprovisioning of an existing environment, including preservation of custom
 settings and projects, when setup behavior changes. Real GPU/model/GUI acceptance
 on a target Windows machine is separate from synthetic regression tests.
 
+The standalone installer's Git attributes disable line-ending conversion so the
+committed/downloaded bytes retain the published SHA-256. Validate the checksum
+after building and before uploading the asset.
+
 ## Publish a release
 
 1. Validate source changes, the installer payload and the relevant tests. Scan
@@ -79,7 +101,10 @@ on a target Windows machine is separate from synthetic regression tests.
 
 4. Every release description must include a changelog and these permanent links,
    even when GitHub already shows the assets below. Keep the latest Windows
-   download and provisioning-guide buttons at the top of both user READMEs.
+   download and provisioning-guide buttons in the installation section of both
+   user READMEs, after the project introduction and security overview. Preserve
+   the existing quick-install anchors. Detailed setup variants, parameters and
+   troubleshooting belong in [the usage reference](../usage/README.md).
 
    - [Always download the latest Windows installer](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
    - [Latest installer SHA-256](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)

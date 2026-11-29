@@ -2,7 +2,27 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.11.27.3 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.11.27.12 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+
+## Fresh installation and reprovisioning
+
+The local model router runs as a hidden Node process. Deleting installation files
+does not stop an already running process. Configure checks the configured router
+endpoint before model reset, downloads and model tests, including when the old
+pool file no longer exists. Known control credentials use authenticated shutdown.
+If credentials were deleted, an idle router can be recovered only when Windows
+confirms the same user, Node executable, complete command line for this exact
+installation, loopback listener PID and process creation time. A bound process
+handle is used to stop that one verified process; no process tree is killed.
+Busy, foreign, changed or unverifiable processes block setup before model work.
+
+`provisioning-report.json` records `routerReset`, and includes the local
+`runtime/router-recovery.json` evidence when recovery occurred. It retains the
+PID, method and identity checks without control secrets; earlier recovery records
+are backed up. Startup also recovers an otherwise matching router with missing
+credentials instead of silently reusing it. Verified model files remain and are
+reused; missing files follow the normal verified-download path. Configure then
+performs model checks again. No Docker or Hyper-V is required.
 
 ## Desktop projects and provisioning diagnostics
 
@@ -25,7 +45,7 @@ Startup is confirmed only by a launch-specific handshake from the expected
 LoKiEnte helper in the managed VS Code profile. A CLI installation list alone does
 not establish a running extension. Kilo discovery waits for registration and
 Workspace Trust before activation. Installed-but-unavailable, missing and activation
-failures have separate diagnostics. The helper version is 0.3.1; fully close old
+failures have separate diagnostics. The helper version is 0.3.10; fully close old
 managed VS Code windows after updating from 0.2.6. No SQLite enablement state is edited.
 
 **Output → LoKiEnte** receives launcher/editor console logs as well as the managed
@@ -48,15 +68,74 @@ clone. **Docker and Hyper-V are not required or started.** The optional offline-
 feature is separate and is never an acceptance prerequisite. A skipped, blocked or
 failed case is never presented as a passed test.
 
+### Automatic recommendations and initial confirmation
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+- `-UseRecommendedModelsBasedOnGPU` selects current GPU/RAM recommendations for
+  every requested role without model-choice or confirmation prompts. It implies
+  Configure. Verified exact model files are reused; only missing files are downloaded.
+  Previous model choices do not override this explicit recommendation mode.
+  If no recommendation meets the approximate reserves, setup fails with evidence
+  instead of asking for an unsafe fallback. Exact runtime fit/tests still apply.
+- `-SilentMode` explicitly confirms the initial installation `y` prompt for this
+  invocation. Destination checks, migration choices and test observations retain
+  their normal behavior; this switch is not saved as future installation consent.
+- `-WorkspaceTrust` tries to reuse an owned acceptance project with a recorded
+  successful trust check in the same work profile. The report/run ID remains fresh.
+  VS Code verifies current trust again. A fresh/deleted profile, revoked trust or
+  missing evidence can still require the normal first trust confirmation. Trust
+  databases and global security settings are never edited.
+
+`-RunAcceptanceTest` starts acceptance automatically. Its final visible Kilo-response
+check remains a manual observation. These options do not turn that observation
+into an automatic PASS. Close managed VS Code windows before provisioning/testing.
+
+Configure unloads currently loaded local LM Studio instances **before** measuring
+free GPU/RAM for recommendations and running model tests. This also works after
+LoKiEnte runtime state was deleted while a model stayed loaded in LM Studio.
+The report records targeted unloads and verifies that no instance remains loaded.
+Active local inference can be interrupted; model files are preserved. Keep mode
+and normal desktop/router ownership checks retain their existing behavior.
+The model directory configured in LM Studio must still point to retained files.
+Catalog discovery is bounded to 30 checks rather than waiting indefinitely.
+
 ## Verify the installed toolchain
 
-Provisioning now asks **Run the real VS Code/Kilo/LM Studio acceptance? [Y/n]**.
+Provisioning now asks **Run the real VS Code/Kilo/LM Studio acceptance in your managed work profile now? [Y/n]**.
 Enter runs it; `n` skips it. Use `-RunAcceptanceTest` to run without this question,
 or `-SkipAcceptanceTest` to skip explicitly. These switches are mutually exclusive
 and are not retained for the next update. A skipped test means **unverified**.
 
-The test opens a separate VS Code test window. Trust its synthetic workspace when
-asked, and confirm the completed response in the actual Kilo chat at the end.
+Close all managed LoKiEnte windows first. The test uses the **actual work profile**
+at `vscode-data`, the installed extension directory and the same native desktop
+collector, launch arguments, environment builder and workspace generator as the
+desktop shortcut. It does not substitute a fresh default profile. Existing
+settings, extensions and their enablement state are preserved. The report records
+shared configuration/source SHA-256 hashes, compares effective user/workspace
+settings and inventories the extensions visible in the running host. Any mismatch
+blocks acceptance. Only the generated project and acceptance controls differ.
+Provisioning queries the installed VS Code version before preparing the profile.
+VS Code 1.125+ receives `extensions.autoUpdate: "off"`; older versions retain
+boolean `false`. The four Kilo Agent Manager terminal shortcut IDs are merged
+before launch, preserving custom entries. These are the same settings used by
+ordinary work and acceptance; VS Code/Kilo need not rewrite them after trust.
+The version query is a recorded test step, and the observed version is saved in
+the toolchain/provisioning report. Unknown versions stop before profile changes.
+Settings JSONC is compared by its complete set of keys and values. Comments,
+indentation, BOM, trailing commas and key order may change without altering
+settings. Original and current byte hashes plus semantic hashes remain in the
+report. Added, removed or changed settings still fail. The report retains the
+changed key names and effective-scope mismatches even when parity fails; values
+are not copied into these differences. Other baseline files require exact bytes.
+The generated project receives its own Git repository and first commit because
+Kilo's worktree manager requires a commit as a starting point. No user project
+is initialized or committed by this test. Review and trust its generated workspace when asked.
+If needed, choose **Manage Workspace Trust** in the LoKiEnte notification. The
+report records `waitingFor: workspace-trust` until you decide (up to ten minutes).
+Confirm the completed response in the actual Kilo chat at the end.
 It checks installed dependencies, both Kilo runtimes, tool imports/search and a
 real file-read/model-response round trip for every configured model. Dual mode
 also correlates a real webview request through the router to LM Studio. Enabled
@@ -70,10 +149,57 @@ prompt/response JSON and debug/trace payloads are excluded. It cannot recover
 messages that a third-party process never logs. A reachable API alone is not an
 inference PASS.
 
+Identical VS Code warning/error blocks (including their stacks) are forwarded
+once per source, with silent repeat counters and source paths in the acceptance
+report. The original logs retain every occurrence. Forwarded third-party errors
+do not repeatedly reveal Output. This prevents document-change handlers from
+feeding their own renderer errors back through Output. At completion a visible
+PASS/FAIL/BLOCKED result points to the saved report; background forwarding stops
+in the test window. Reloading that window does not replay the completed run.
+
+Existing log backfill is labelled `[history INFO/WARN/ERROR]` and does not raise
+a new live error notification. New errors retain their actual severity. The
+intentional no-model LM Studio capability probe keeps exit code 1 with the report
+status `EXPECTED_NONZERO_EXIT`; actual model/authentication failures remain errors.
+GPU estimates are checked against VRAM and the remaining host allocation
+(`total - GPU`) against RAM, with the existing 1 GiB/3 GiB reserves.
+
+
+On Windows, report readers share file replacement. Atomic report writes retry
+sharing/permission failures for up to five seconds without deleting the previous
+snapshot. A persistent failure stops acceptance with FAIL in
+`acceptance.failure.json` and its JUnit file; the complete pending snapshot remains
+for diagnosis. Provisioning and restart detection consume this failure report.
+
+Acceptance opens the real Kilo sidebar before dependency/model checks so its
+backend can initialize before the final UI task. Sidebar focus alone is not a
+connection PASS. `webviewExchange` records the nonce hash, request ID, route,
+receipt/switch/completion events and reply-match status without prompt/response
+bodies. A request not observed within 60 seconds fails with a distinct error;
+observed requests retain the five-minute completion deadline. Request failures,
+unfinished replies and replies without the required marker remain failures.
+Trailing user-role editor context cannot hide the original user nonce; assistant
+or tool echoes alone cannot establish correlation. Router runtime 2026.11.27.3
+replaces an idle older router through the guarded lifecycle; busy work is preserved.
+
+Foreground provisioning and `Test-Toolchain.ps1` print each acceptance step's
+START and PASS/FAIL/BLOCKED result with its component and duration. Individual
+checks in the separate dependency process are included while they run. Long
+steps emit a status update every 15 seconds with the current step, elapsed time
+and number of recorded results. Workspace Trust and visible-response confirmation
+explicitly request your action in VS Code. Short steps remain visible even if
+several finish between polls. Progress events and timestamps are retained in the
+run report and `dependencies.json`; credentials are redacted. Progress never
+changes a result into PASS. The desktop/sidebar runner continues to run without
+opening a terminal; its messages remain available in Output and local logs.
+
 Results are local: `diagnostics/toolchain/latest.json` and `latest.junit.xml`, plus
 a separate directory for each run. `PASS` requires all mandatory checks, including
 the manual visual observation; `FAIL`, `BLOCKED` and `SKIPPED` never count as PASS.
-Run again from the LoKiEnte sidebar (**Run toolchain acceptance**) or PowerShell 7:
+The sidebar's **Run toolchain acceptance** asks to close the current window and
+starts a hidden runner. It waits up to 60 seconds for the work profile to close
+before starting the same native acceptance. Other managed windows must also be
+closed. Alternatively, close them yourself and run from PowerShell 7:
 
 ```powershell
 pwsh -NoProfile -File D:\LoKi\app\Test-Toolchain.ps1 -InstallRoot D:\LoKi

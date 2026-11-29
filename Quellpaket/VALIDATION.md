@@ -2,6 +2,412 @@
 
 [Deutsch](VALIDATION.de.md)
 
+## Kilo webview initialization and request correlation - package 2026.11.27.12
+
+The new target report uses helper 0.3.9, VS Code 1.148.0 and Kilo 7.8.32. All ten
+installed dependency checks pass. The real work profile, extension activation,
+catalog and embedded Kilo read-tool/final-answer round trips pass for coder-high,
+coder-fast, review and fast. The sole FAIL is the five-minute webview correlation
+timeout; visible-response observation is consequently BLOCKED. Indexing is Off,
+so embedding evidence is NOT_APPLICABLE. Complete target acceptance remains open.
+
+Two implementation gaps are addressed. Previously the test opened Kilo only
+when submitting its final UI prompt. Kilo 7.8.32's terminal action awaits the
+webview-ready handshake, while its PromptInput ignores triggerTask when the
+backend is disconnected. Focus is now a separate step before dependency/model
+checks, allowing initialization during those checks. Focus is explicitly not
+counted as backend/inference evidence; the real nonce exchange remains mandatory.
+Separately, the router looked only in the last user message. Later user-role
+context could hide the actual prompt's nonce, including on tool follow-ups. It
+now finds the most recent user nonce across string/text-part messages and never
+uses assistant/tool-only echoes. Real local HTTP regressions reproduce the old
+correlation defect and verify these cases. The supplied report alone cannot
+establish which gap caused the target's missing correlation; it lacks request
+phase evidence. No claim is made that the target UI has passed.
+
+The router records request_received and correlated timeout metadata without
+payloads. webviewExchange retains bounded, whitelisted receipt/switch/completion/
+failure evidence with hash, route, request ID and reply-match flags. No observed
+request has a separate 60-second failure; received requests keep the five-minute
+completion deadline. Unfinished and completed-but-unmatched responses are
+distinguished. Unrelated requests, invalid hashes and cancellation cannot produce
+PASS. The native terminal retains phase updates through the existing progress
+stream. No task is automatically retried or duplicated. The final actual visual
+confirmation remains required. Router runtime 2026.11.27.3 forces guarded restart
+of idle older processes so the deployed fix is active, including Keep mode; busy
+older routers are preserved. Fresh-process readiness also checks runtime version.
+
+Pinned primary contracts inspected: Kilo v7.8.32
+[terminal action](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/src/services/code-actions/register-terminal-actions.ts),
+[PromptInput](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/webview-ui/src/components/chat/PromptInput.tsx),
+and [KiloProvider](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/src/KiloProvider.ts).
+
+Validation: 112 JavaScript tests across 16 files PASS (0 skipped) and all 17
+selected PowerShell suites PASS. This includes eight new real HTTP/file webview
+evidence regressions and 20 router lifecycle checks, including idle-old-version
+replacement and busy-old-version preservation. The existing full acceptance
+regression also verifies sidebar focus before native/model checks. A separate
+side-by-side run of the previously committed router and current source completes
+the same HTTP request with trailing user context: the old implementation loses
+the correlation, while the current implementation verifies nonce hash and reply.
+All pre-existing model, native launch, configuration parity, reporting, secrets,
+security/sync and unattended-provisioning regressions remain in the selection.
+
+New regressions use real Node/HTTP/files with explicit synthetic model/UI
+boundaries. Full target VS Code/Kilo/LM Studio UI acceptance remains UNVERIFIED
+until rerun on the target PC. Docker and Hyper-V are not used or required.
+PR, main merge and release remain gated on successful complete target evidence.
+
+## Isolated dependency imports and terminal progress - package 2026.11.27.11
+
+The supplied target report (helper 0.3.8, VS Code 1.148.0, Kilo 7.8.32) passes
+the real host, trust, helper hashes, Git project, discovery, work-profile parity,
+Kilo activation and embedded executable. Nine of ten dependency checks pass.
+Ripgrep fails because Test-Toolchain.ps1 did not load ModelSelection.ps1, which
+defines Assert-ShadowDirectPath. Inference and visual checks were correctly
+BLOCKED after that prerequisite failure. This report does not establish full
+target acceptance. The dependency entry point now explicitly loads the guard.
+
+The regression extracts and executes the actual entry-point import statement in
+a fresh PowerShell process, with no parent setup imports. Real missing-file and
+bad-hash guards are exercised; an explicit fixture supplies the executable's
+version boundary. Both successful and failed dependency reports retain ten case
+results, starts, durations and sequence/timestamps. This closes the gap where
+setup's preloaded functions hid missing imports in the separate test process.
+
+Each host check publishes START before executing and retains ordered result
+events. Dependency snapshots are published before/after every action. The native
+coordinator merges both streams, prints each event once, includes brief steps
+that finish between polls and emits 15-second heartbeats for long steps. Trust
+and visual-confirmation waits identify required user action. Failed dependency
+details appear directly in the parent verdict, and partial dependency evidence
+is retained when the native command fails. Progress preserves verdicts; terminal
+snapshots, cancellation and persistence-failure results cannot produce PASS.
+
+The fresh-process/progress regression covers nested starts, retained short
+results, durations, timestamp order, deduplication, waiting/heartbeat intervals,
+redaction, wrong-run exclusion, final FAIL/BLOCKED and no post-completion updates.
+The actual coordinator launch regression also consumes nested events completed
+before its first poll and the existing persistence-failure fallback. JavaScript
+regressions verify that START is persisted before activation, and cancellation
+ends the interrupted step as BLOCKED. Desktop/UI and Kilo boundaries in these
+regressions remain explicit fixtures; they do not prove GPU/model inference.
+
+Validation: 104 JavaScript tests in 15 files PASS (0 skipped), and all 17
+selected PowerShell suites PASS, including the new 21-check import/progress suite
+and 60-check coordinator suite. The policy fixture now imports Runtime.ps1 as
+the production entry point does; its initial missing-import failure and passing
+26-check rerun are retained in local validation evidence. The previously
+committed import list separately reproduces the exact missing-path-guard error.
+Router recovery, model loading/reset/memory accounting, production profile,
+desktop runner, reporting and unattended provisioning regressions also pass.
+
+Complete target VS Code/Kilo/LM Studio acceptance remains UNVERIFIED until the
+next run on the target PC. No Docker or Hyper-V is used or required. No PR, main
+merge or release is authorized by synthetic regression success alone.
+
+## Deleted installation files and orphaned router - package 2026.11.27.10
+
+The next provisioning excerpt attempts all four model-role checks, reloads the
+primary model and then stops on missing router-control credentials. The user
+deleted everything except models before provisioning. The message establishes
+that an endpoint answered as the expected router; it alone does not identify the
+Windows process or prove every model check passed. A Node router may outlive its
+console and removed files. Previously a missing pool file skipped the early
+shutdown, so this was detected only after model work; matching healthy routers
+could also be reused without checking whether control credentials still existed.
+
+Configure now checks/stops the router endpoint before model work even without
+previous pool state. Authenticated shutdown remains the usual path. Missing
+credentials permit recovery only after validating the loopback listening PID,
+exact Node executable and 12-argument launch contract for this installation,
+routing digest, PowerShell/controller paths, current Windows owner SID and
+creation time against a bound process handle. The same PID/digest must remain
+idle at a second health check. Only that process is stopped, with bounded waits;
+foreign/busy/unverifiable processes and incorrect existing credentials are not
+force-stopped. CIM operations have five-second timeouts. Port freedom is checked.
+Recovery metadata is saved/backed up without secrets and embedded in provisioning
+diagnostics; preflight returns routerReset evidence. The desktop lifecycle also
+refuses silent reuse when credentials are missing. Router wire protocol is unchanged.
+
+The lifecycle regression starts real Node/HTTP children and deletes all fixture
+files except models while a router remains alive. It exercises actual setup
+preflight, credential recovery/recreation, authenticated reprovisioning, file
+reuse with SkipModelDownload, and fresh-file download/copy/hash verification.
+Negative cases cover wrong user, executable, PID, port/address, install/config/
+controller paths, process creation time, extra arguments, digest, denied metadata
+and a newly busy state. Real Windows argv parsing and process handles are used;
+CIM/listener metadata, curl transport and LM Studio are explicit mocks. Small
+synthetic files do not establish successful GGUF inference or live downloads.
+
+The combined 15-file JavaScript group passes 104 tests without skips/failures.
+All 16 selected PowerShell suites pass, including the new reprovisioning lifecycle
+(29 checks, repeated after binding fixture cleanup to owned process handles),
+router lifecycle (18), model pool (51), native model-load failure handling (29),
+partial GPU offload (14), Configure reset (23), model-action policy, acceptance
+launch/policy/provisioning/native deadlines, VS Code profile/settings, desktop
+collector, report (14) and automatic options. The report regression confirms that
+recovery metadata is embedded. These are development regressions with the
+boundaries described above, not target GPU acceptance.
+
+A direct native CIM query is BLOCKED by this development host's client policy.
+No alternate access bypass was used. Real target process identity/recovery,
+first provisioning with and without downloads, reprovisioning and complete
+GPU/Kilo/VS Code acceptance remain UNVERIFIED until rerun on the target PC.
+PR, main merge and release still require successful target evidence. The tests
+and target workflow do not require Docker or Hyper-V.
+
+## Prepare VS Code/Kilo startup settings before trust - package 2026.11.27.9
+
+The next target text report uses helper 0.3.6 and VS Code 1.148.0. Host, trust,
+helper source hashes, generated Git project and Kilo discovery pass. Parity fails
+on exactly two settings: extensions.autoUpdate is modified and
+terminal.integrated.commandsToSkipShell is added. The other five baseline files
+are byte-identical. Activation, runtime/dependency and all model cases are BLOCKED.
+The report records key names rather than old/new values; no inference succeeded.
+
+These keys match verified upstream startup behavior. VS Code 1.125 documents
+automatic migration of legacy false to the new off enum; the 1.124 source still
+accepts the old boolean schema. Kilo 7.8.32 adds four Windows Agent Manager command IDs
+to the terminal skip list during activation. Sources:
+
+- [VS Code 1.125 release notes](https://code.visualstudio.com/updates/v1_125#extension-auto-update-setting)
+- [VS Code 1.124 configuration source](https://github.com/microsoft/vscode/blob/1.124.0/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts)
+- [Kilo 7.8.32 startup source](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/src/extension.ts)
+
+Setup now queries the actual installed Code version, records a version test and
+saves the observation in toolchain.json/provisioning-report.json. The shared work
+profile uses the supported off enum for 1.125+ and false for older versions. It
+prepares Kilo's four Windows terminal commands while preserving custom entries,
+backs up changes and remains idempotent. Invalid terminal lists and unknown Code
+versions fail before overwriting settings. Profile preparation reports success.
+Acceptance keeps its complete settings-value/effective-scope and source checks;
+no differences are whitelisted and no baseline is refreshed after startup.
+
+The combined 15-file Node run passes 104 tests without skips/failures. New native
+PowerShell-to-Node integration covers 1.105.1 and 1.148.0 profile preparation,
+unchanged files after known upstream initialization, full configuration parity
+and continued rejection of real changes to both reported keys. All nine selected
+PowerShell suites pass: production launch (58 checks), profile/VSIX (48), actual
+setup/profile preservation and unknown-version rejection (8), acceptance policy,
+provisioning integration, native deadlines, desktop collector, provisioning
+report and automatic options. Existing clone/junction host limitations are unchanged.
+
+The native profile generation and startup-transform regression uses real
+PowerShell/files; VS Code APIs and upstream transforms are synthetic boundaries.
+It does not establish real target GUI/model success. Rerun this exact candidate on
+the target PC. Target acceptance remains UNVERIFIED; PR, main merge and release
+continue to wait for successful target evidence. Docker/Hyper-V are not required.
+
+## Settings parity and retained failure evidence - package 2026.11.27.8
+
+The supplied text attachment contains a completed FAIL report from helper 0.3.5.
+Real VS Code, Workspace Trust, matching helper modules, generated Git project and
+Kilo discovery passed. Production configuration then failed on settings.json's
+raw SHA-256 comparison. All activation/dependency/model checks were BLOCKED and
+no inference was established. No report-persistence error appears in this run.
+The report does not include the baseline/current settings difference, so it cannot
+establish whether formatting or an actual value change caused the mismatch.
+
+The settings file now requires the same full set of JSONC keys/values as the
+prelaunch production baseline. BOM, comments, trailing commas, indentation and key
+order can change without changing configuration. Added, removed and modified
+values still fail, as do effective setting/scope overrides and changed Kilo
+configuration. The other five configuration/source files retain exact byte checks.
+Both byte hashes and settings semantic hashes are recorded. Partial parity
+evidence survives failure: checked file hashes, changed key names and effective
+scope mismatches are retained without copying setting values into differences.
+No baseline is refreshed from potentially altered settings and no trust policy
+is relaxed. The test continues to use the actual production profile.
+
+The combined 14-file JavaScript run passes 102 tests without skips/failures.
+The nine configuration cases cover JSONC formatting, real added/removed/changed
+values, malformed content, source-byte changes, effective-scope overrides and
+owned-project/profile identity. The acceptance-runner regression also proves a
+configuration failure and its partial key-level evidence are persisted before
+activation/inference is blocked (mocked host/configuration boundary).
+All eight selected PowerShell suites pass: production launch (56 checks), policy,
+provisioning integration, native deadlines, profile/VSIX, desktop collector,
+provisioning report and automatic options. These checks do not establish real
+target GPU/model/GUI success. Earlier clone/junction host limitations are unchanged.
+
+The original target's precise setting change remains unknown without its baseline
+and current settings. If a real change remains, the next report must identify its
+keys instead of hiding it. A successful target model/GUI acceptance remains
+UNVERIFIED; rerun this exact package there before PR, main merge or release.
+Docker and Hyper-V are not required.
+
+## Windows acceptance report replacement - package 2026.11.27.7
+
+The next target run stopped immediately after Workspace Trust with EPERM while
+renaming a complete temporary file onto acceptance.json. A native Windows
+reproduction holds the destination open with FileShare.ReadWrite, without Delete
+sharing, and produces the same EPERM/rename failure. The PowerShell coordinator
+previously polled that file with Get-Content. The reported line alone cannot
+identify which process held the handle; external readers may cause the same error.
+
+The coordinator now reads complete snapshots through a stream sharing ReadWrite
+and Delete. Atomic writes retain the destination and retry EPERM/EACCES/EBUSY for
+up to five seconds. Other errors fail immediately. If replacement remains blocked,
+the complete temporary snapshot is retained, acceptance stops with FAIL and writes
+acceptance.failure.json plus JUnit. The coordinator consumes that terminal result,
+updates latest.json/JUnit and exposes it to provisioning. Reload protection and
+owned-workspace reuse recognize the failure report too; current Workspace Trust
+is still checked by VS Code. Report persistence errors are identified separately
+from trust/model/activation failures. Terminal JSON is published after its JUnit.
+
+Test-AcceptancePersistence.mjs passes six checks: transient replacement codes,
+permanent locks with retained evidence, immediate unrelated errors, the native
+Windows lock/release reproduction, a terminal fallback with no native/model work,
+and 150 actual Node writes concurrent with 150 actual PowerShell snapshot reads.
+The production-launch regression passes 56 checks, including coordinator fallback
+consumption with the old primary report still RUNNING and latest.json set to FAIL.
+Its GUI boundary is synthetic; this does not prove target inference or rendering.
+
+The combined 14-file JavaScript regression passes 98 tests without skips or
+failures. All eight selected PowerShell suites pass: acceptance launch, policy,
+provisioning integration, native deadlines, VS Code profile/VSIX, desktop runner,
+provisioning report and automatic options. These include a real console-free
+WinExe collector/child process. Existing model-selection/clone/junction branches
+from the preceding candidate were not rerun; their recorded host restrictions
+remain separate from target acceptance.
+
+Target acceptance with this exact candidate remains UNVERIFIED. Rerun provisioning
+and acceptance on the target PC. No Docker or Hyper-V is needed. No PR, main merge
+or release is made before successful target evidence.
+
+## Automatic model options and Configure model reset - package 2026.11.27.6
+
+The next target setup stopped after verifying existing model files: a manually
+loaded LM Studio model had no surviving LoKiEnte ownership record after runtime
+state was deleted. Configure now stops the known idle managed router, unloads
+uniquely identified local LM Studio instances through bounded targeted REST calls
+and verifies an empty loaded-model list before recommendation hardware measurement
+and smoke tests. This is an explicit Configure operation; active local inference
+may be interrupted. Model files and normal runner/controller ownership guards are
+preserved. Missing explicit custom Single-model files still produce the manual
+download instructions before disrupting a running model. Keep never resets models.
+
+New switches pass through the PS5.1 bootstrap, JSON child request and PS7 setup:
+UseRecommendedModelsBasedOnGPU selects current GPU/RAM recommendations without model
+prompts (Configure, exact existing-file reuse and missing-file downloads);
+SilentMode explicitly confirms the initial installation prompt for this invocation;
+WorkspaceTrust prefers an owned previously trusted acceptance project in the same
+work profile. Reports keep fresh run IDs while the project/workspace path stays
+unchanged. VS Code must still confirm actual current trust; new/deleted profiles,
+revocation and missing history may require the ordinary trust interaction. No
+trust database or global security option is edited. The visible Kilo-response
+check remains manual and is covered by cancellation/the overall deadline.
+LM Studio catalog discovery is bounded to 30 checks. Confirmation origin, automatic
+selection strategy/hardware and model-reset outcomes are recorded locally.
+
+Local regressions: 92 JavaScript tests passed in the combined 13-file run.
+The PowerShell group passed 27 suites; native Git clone and junction creation
+remain BLOCKED by this development host. Additional existing model-selection and
+bootstrap junction branches share that host restriction. New option tests passed
+20 checks with actual hashes/files and a real JSON/PowerShell handoff; Configure
+reset passed 23 checks reproducing the lost-ownership error, targeted unload,
+post-unload evidence and unchanged normal ownership rejection. The production
+launch suite passed 53 checks, including actual Git project reuse with a fresh
+report ID. Model-pool lifecycle 51, native failure handling 29 and partial GPU
+offload 14 checks passed; real setup integration proves automatic recommendations
+reach the pool without prompts and Keep does not call the reset.
+
+This candidate does not change a running installation/test on another computer.
+Actual GPU/model unload, inference and GUI acceptance must be rerun there with
+this exact package. Target acceptance remains UNVERIFIED; PR, main merge and
+release wait for successful target evidence. Docker and Hyper-V are not required.
+
+## Startup discovery, Output feedback and production-profile acceptance - package 2026.11.27.5
+
+The next target diagnostics showed a trusted host, then BLOCKED acceptance in
+under four seconds because Kilo was queried before discovery completed. The same
+host activated Kilo about twelve seconds later. No model round trip ran. The
+generated project lacked a Git repository/first commit. A third-party Swagger
+Viewer document-change handler emitted 153 renderer errors while the already
+finished test window continued forwarding logs. This upload contained diagnostics
+and acceptance evidence, not a new provisioning report.
+
+This candidate waits for Kilo discovery and records installed/visible extension
+evidence separately. Its synthetic project gets an owned Git repository and
+initial commit through real bounded Git commands, without inherited Git write
+redirections, hooks or signing. User repositories are preserved. Kilo's worktree
+manager requires a commit as its starting point.
+
+Acceptance now uses the actual managed work profile and installed extension
+directory. Desktop and test share their native collector, launch arguments,
+environment builder and workspace generator. Already-open managed windows block
+the launch. Configuration/source file hashes, explicit effective settings, exposed
+user/workspace scopes and the saved versus running Kilo configuration must match.
+Inherited default object keys remain allowed. Extensions visible in the actual
+host are recorded. The sidebar command asks to close its window, then starts the
+same native acceptance through a hidden runner.
+
+Identical recent VS Code warning/error blocks, including stack continuations,
+are compressed per source with silent counters and original source paths. Distinct
+errors remain visible; original logs retain all occurrences. This breaks Output
+feedback without changing the third-party extension. Completion is announced after
+the report is saved, background forwarding stops in that test window, and a
+completed run is not replayed after an Extension Host reload. Cancellation and
+the overall deadline block acceptance, terminate its native child and retain
+command evidence. They cannot establish a late inference PASS.
+
+Local evidence: 89 JavaScript cases passed in the combined 13-file regression
+run. The PowerShell run passed 22 suites; native local Git clone and junction
+creation remain BLOCKED by the development host's Windows restrictions. The new
+production-launch regression passed 28 checks with actual Node/Git/files/workspace
+preparation and a synthetic GUI boundary, including early editor exit. Native
+collector exit status is written atomically using bounded temporary paths. The
+additional bootstrap suite is BLOCKED at junction creation on this host. The controlled document-change feedback
+test becomes quiescent while forwarding distinct new errors. Replaying the supplied
+renderer log compresses 153 Swagger messages to its two distinct blocks, suppressing
+170 duplicate warning/error blocks (3,643 lines) across that source.
+
+Real VS Code/Kilo/LM Studio and visual acceptance on the target PC are still
+UNVERIFIED. No Docker or Hyper-V is required. Reprovision this branch's generated
+installer, close the managed windows and rerun the native test. PR, main merge
+and release remain gated on successful target evidence.
+
+## Target report follow-up - package 2026.11.27.4
+
+The supplied Windows run of build 2026.11.27.3 finished with warnings. Its live
+acceptance recorded one host PASS and eight BLOCKED cases because Workspace Trust
+was not granted. Kilo/UI inference was not executed in that acceptance run.
+The other provisioning smoke checks passed for three models; coder-high remained
+deferred. The deliberate no-model CLI capability probe was the only nonzero
+native command. A missing registered project directory is a separate repair warning.
+
+Corrections in this build:
+- Launch the installed startup helper 0.3.2 in an ordinary, isolated VS Code
+  window, replacing the extension-development/test launch. Trust remains enabled;
+  the user can open Manage Workspace Trust, has ten minutes to decide, and the
+  incremental report/console identifies the waiting phase. No trust database or
+  global security setting is edited.
+- Compare the LM Studio total-minus-GPU allocation against host RAM, and the GPU
+  allocation against VRAM, retaining the 3 GiB/1 GiB reserves. Both single-model
+  and pool paths use the same check. Invalid or low-confidence estimates still
+  cannot authorize a normal load. The reported hardware/estimate combination is
+  covered by a synthetic regression; real loading must be retested on the target.
+- Preserve scalar context/memory/boolean values in JSON rather than converting
+  pipeline-decorated numbers to empty objects.
+- Mark the exact negative capability probe EXPECTED_NONZERO_EXIT while retaining
+  its exit code and streams. Actual model/runtime/authentication failures remain
+  errors. Historical log replay retains its severity label without producing a
+  new live error notification.
+
+Local regression evidence: 70 JavaScript cases across the combined ten-file run
+passed; model-pool lifecycle 51, partial GPU offload/memory boundaries 14,
+single-model fit 6, native model failures 29, CLI compatibility 16, CPU embedding
+47, report serialization 13 and acceptance policy 25 checks passed. The initial
+broad native-deadline check exceeded its limit under load; process startup now
+uses the same command budget, and the unchanged seven-case native/config/logging
+suite passed after that correction. Native Git clone and junction creation remain
+BLOCKED by this agent host. Windows PowerShell 5.1 audit passed all 51 checks, including its extracted
+capability-helper dependency. Final targeted diagnostics/startup checks passed
+20 cases, including current startup errors versus dated historical backfill.
+This fix is a candidate on its own branch. A new successful target run, including real Kilo
+responses, is required before a PR, main merge or release.
+
 ## Provisioning diagnostics, native launcher and project repair - package 2026.11.27.3
 
 This build adds incremental schema-2 reporting, bootstrap handoff evidence, redacted
@@ -61,8 +467,9 @@ Relevant suites: Test-ToolchainAcceptance.mjs, Test-ToolchainDiagnostics.mjs,
 Test-RouterEvidence.mjs, Test-ToolchainNative.ps1, Test-ToolchainPolicy.ps1,
 Test-ToolchainProvisioning.ps1, Test-VsCodeStartup.mjs, Test-VsCodeProfile.ps1,
 Test-RouterLifecycle.ps1, Test-RipgrepIntegration.ps1 and Test-SelectionIntegration.ps1.
-The installed live test is app/Test-Toolchain.ps1, with vscode-tests/toolchain.cjs
-as the real Extension Host entry. Reports remain local under diagnostics/toolchain.
+The installed live test is app/Test-Toolchain.ps1. Since build 2026.11.27.4 the
+installed helper starts it in an ordinary window; vscode-tests/toolchain.cjs is
+only the legacy development-host entry. Reports remain local under diagnostics/toolchain.
 
 Local validation on 2026-11-27: the combined nine-suite JavaScript run passed
 61 cases. The final startup-specific run additionally checks the sidebar-focus

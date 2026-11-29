@@ -170,6 +170,41 @@ function Ensure-SmpServer {
     Assert-LrLoopbackListener -Port $port
 }
 
+# Provisioning Configure explicitly resets local loaded models before selection
+# and smoke tests. Normal runner/controller ownership checks remain unchanged.
+function Reset-ShadowSetupLoadedModels {
+    [CmdletBinding()]
+    param([string]$InstallRoot,[string]$LmsPath,[int]$Port,[string]$ApiTokenEnvironmentVariable)
+    $lock=Enter-SmpLock -InstallRoot $InstallRoot
+    try{
+        $logs=Join-Path $InstallRoot 'runtime/setup-model-reset-logs'
+        $server=Invoke-LrJson -LmsPath $LmsPath -Arguments @('server','status','--json') -LogDirectory $logs
+        if([bool](Get-LrProperty $server 'running' $false)){$Port=[int](Get-LrProperty $server 'port' 0)}
+        if($Port -lt 1024 -or $Port -gt 65535){throw 'Invalid LM Studio port for the provisioning model reset.'}
+        $pool=[pscustomobject]@{LmsPath=$LmsPath;BackendApiBaseUrl="http://127.0.0.1:$Port/v1";ApiTokenEnvironmentVariable=$ApiTokenEnvironmentVariable}
+        Ensure-SmpServer -Pool $pool -LogDirectory $logs
+        $loaded=@(Invoke-LrJson -LmsPath $LmsPath -Arguments @('ps','--json') -LogDirectory $logs)
+        $ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach($item in $loaded){
+            $id=[string](Get-LrProperty $item 'identifier')
+            if($null -ne (Get-LrProperty $item 'deviceIdentifier' '__unknown__') -or -not $id -or -not $ids.Add($id)){
+                throw 'Loaded models cannot be identified as unique local instances. No model was unloaded by provisioning.'
+            }
+        }
+        $headers=Get-LrApiHeaders -ApiTokenEnvironmentVariable $ApiTokenEnvironmentVariable
+        foreach($item in $loaded){
+            $id=[string](Get-LrProperty $item 'identifier')
+            Write-ShadowMessage "Configure: unloading local LM Studio model '$id' before model selection and tests."
+            $response=Invoke-LrApi -Uri "http://127.0.0.1:$Port/api/v1/models/unload" -Headers $headers -Method POST -Body @{instance_id=$id} -TimeoutSeconds 120
+            if((Get-LrProperty $response 'instance_id') -cne $id){throw "LM Studio did not confirm unloading the configured instance '$id'."}
+        }
+        $after=@(Invoke-LrJson -LmsPath $LmsPath -Arguments @('ps','--json') -LogDirectory $logs)
+        if($after.Count){throw 'LM Studio still reports loaded models after the Configure reset. No model test was started.'}
+        Write-ShadowMessage "Configure model reset verified: $($loaded.Count) local model(s) unloaded; no loaded instance remains." 'OK'
+        return [pscustomobject]@{status='PASS';port=$Port;unloaded=@($loaded|ForEach-Object {[string](Get-LrProperty $_ 'identifier')});loadedAfter=0;scope='ModelAction Configure only'}
+    }finally{$lock.Dispose()}
+}
+
 function Get-SmpOwnedLoaded {
     param($Pool,$Owner,[string]$LogDirectory,[int]$IdleTimeoutSeconds=60)
     $watch=[Diagnostics.Stopwatch]::StartNew()
@@ -307,13 +342,14 @@ function Set-SmpActiveProfile {
         $gpuBytes=Convert-LrEstimatedBytes -Text $text -Label 'Estimated GPU Memory'
         $totalBytes=Convert-LrEstimatedBytes -Text $text -Label 'Estimated Total Memory'
         $hardware=Get-LocalNvidiaGpu -LogDirectory $LogDirectory
-        $candidate=[pscustomobject]@{ContextLength=$context;GpuOffload=$gpu;GpuBytes=$gpuBytes;TotalBytes=$totalBytes;LogPath=$estimate.LogPath;ReserveOverride=$false}
+        $memoryFit=Get-LrMemoryFit -GpuBytes $gpuBytes -TotalBytes $totalBytes -Hardware $hardware
+        $candidate=[pscustomobject]@{ContextLength=[int]$context;GpuOffload=$gpu;GpuBytes=$gpuBytes;TotalBytes=$totalBytes;RamBytes=$memoryFit.RamBytes;LogPath=$estimate.LogPath;ReserveOverride=$false}
         $lastCandidate=$candidate
         if(-not $guardrailCandidate -and $text -match 'This model may be loaded based on your resource guardrails settings\.'){
             $guardrailCandidate=$candidate
         }
         if($text -match 'This model may be loaded based on your resource guardrails settings\.' -and $text -notmatch 'Confidence:\s*LOW' -and
-           $gpuBytes -le ($hardware.Gpu.FreeBytes-1GB) -and $totalBytes -le ($hardware.FreeRamBytes-3GB)){
+           $memoryFit.Fits){
             $fit=$candidate;break
         }
       }
@@ -322,7 +358,7 @@ function Set-SmpActiveProfile {
     if(-not $fit){
         $freeGpu=[math]::Round($hardware.Gpu.FreeBytes/1GB,2)
         $freeRam=[math]::Round($hardware.FreeRamBytes/1GB,2)
-        $fitMessage="No verified memory fit for $Alias. Last available: VRAM $freeGpu GiB, RAM $freeRam GiB; reserves: 1 GiB VRAM and 3 GiB RAM. Last estimate: $gpuBytes bytes GPU, $totalBytes bytes total. LM Studio estimates: $LogDirectory."
+        $fitMessage="No verified memory fit for $Alias. Last available: VRAM $freeGpu GiB, RAM $freeRam GiB; reserves: 1 GiB VRAM and 3 GiB RAM. Last estimate: $gpuBytes bytes GPU, $($memoryFit.RamBytes) bytes host RAM, $totalBytes bytes total. LM Studio estimates: $LogDirectory."
         if(-not $AllowUnfitAttempt){
             $error=[InvalidOperationException]::new($fitMessage)
             $error.Data['ShadowResourceFitFailure']=$true

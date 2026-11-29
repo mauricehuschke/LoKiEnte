@@ -1,3 +1,393 @@
+## Kilo-Webview-Start und Anfragezuordnung - Paket 2026.11.27.12
+
+Der neue Zielbericht verwendet Helper 0.3.9, VS Code 1.148.0 und Kilo 7.8.32.
+Alle zehn installierten Abhängigkeitsprüfungen bestehen. Echtes Arbeitsprofil,
+Aktivierung, Katalog sowie echte Datei-Leseaufrufe mit abschließenden Antworten
+des eingebetteten Kilo bestehen für coder-high, coder-fast, review und fast.
+Einziges FAIL ist der fünfminütige Webview-Zuordnungstimeout; die Sichtbestätigung
+ist deshalb BLOCKED. Indexing ist Off und Embedding somit NOT_APPLICABLE.
+Die vollständige Zielabnahme bleibt offen.
+
+Zwei Implementierungslücken werden behoben. Bisher öffnete der Test Kilo erst
+beim abschließenden UI-Prompt. Kilos Terminalaktion in Version 7.8.32 wartet auf
+den Webview-Handshake; PromptInput ignoriert triggerTask bei getrenntem Backend.
+Fokus ist nun ein eigener Schritt vor Abhängigkeits-/Modelltests und ermöglicht
+die Initialisierung während dieser Tests. Fokus gilt ausdrücklich nicht als
+Backend-/Inferenznachweis; die echte Nonce-Anfrage bleibt Pflicht. Zudem suchte
+der Router nur in der letzten User-Nachricht. Nachgestellter User-Kontext konnte
+die Kennung des eigentlichen Prompts auch nach Werkzeugaufrufen verdecken. Nun
+wird die neueste User-Kennung in String-/Textteil-Nachrichten gesucht, ohne reine
+Assistant-/Tool-Echos zu nutzen. Echte lokale HTTP-Regressionen reproduzieren den
+alten Zuordnungsfehler und prüfen diese Fälle. Welcher der beiden Punkte den
+Ziel-Timeout verursachte, belegt der angehängte Bericht allein mangels
+Anfragephasen nicht. Eine bestandene Ziel-UI wird nicht behauptet.
+
+Der Router erfasst request_received und zugeordnete Timeout-Metadaten ohne
+Nutzdaten. webviewExchange behält begrenzte, erlaubte Eingangs-/Wechsel-/Abschluss-/
+Fehlernachweise mit Hash, Route, Request-ID und Antwortabgleich. Nicht beobachtete
+Anfragen erhalten einen eigenen Fehler nach 60 Sekunden; für eingegangene
+Anfragen bleiben fünf Minuten bis zum Abschluss. Unfertige und abgeschlossene,
+aber unpassende Antworten werden unterschieden. Fremde Anfragen, ungültige Hashes
+und Abbruch erzeugen kein PASS. Das Terminal erhält die Phasen über die bestehende
+Fortschrittsanzeige. Keine Aufgabe wird automatisch wiederholt oder dupliziert;
+die echte Sichtbestätigung bleibt Pflicht. Router-Runtime 2026.11.27.3 erzwingt
+auch in Keep einen geschützten Neustart inaktiver älterer Prozesse, damit der Fix
+wirklich aktiv ist. Aktive alte Router bleiben erhalten. Auch die
+Bereitschaftsprüfung neuer Prozesse kontrolliert die Runtime-Version.
+
+Geprüfte Primärverträge aus Kilo v7.8.32:
+[Terminalaktion](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/src/services/code-actions/register-terminal-actions.ts),
+[PromptInput](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/webview-ui/src/components/chat/PromptInput.tsx)
+und [KiloProvider](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/src/KiloProvider.ts).
+
+Validierung: 112 JavaScript-Tests in 16 Dateien PASS (0 übersprungen) und alle
+17 ausgewählten PowerShell-Suiten PASS. Darunter sind acht neue Webview-Nachweis-
+Regressionen mit echten HTTP-/Dateioperationen und 20 Router-Lebenszyklusprüfungen
+einschließlich Ersatz inaktiver alter Versionen und Erhalt aktiver alter
+Versionen. Die bestehende Abnahmeregression prüft zusätzlich den Seitenleisten-
+Fokus vor nativen/Modellprüfungen. Ein separater Vorher-/Nachher-Lauf führt die
+gleiche HTTP-Anfrage mit nachgestelltem User-Kontext mit dem zuvor committeten
+Router und dem aktuellen Code aus: zuvor geht die Zuordnung verloren, nun werden
+Nonce-Hash und Antwort erkannt. Bestehende Modell-, Start-, Konfigurations-,
+Reporting-, Sicherheits-/Sync- und unbeaufsichtigte Provisioning-Regressionen
+bleiben Teil der Auswahl.
+
+Die neuen Regressionen verwenden echte Node-/HTTP-/Dateioperationen mit
+ausdrücklichen Modell-/UI-Simulationen. Die vollständige Ziel-UI-Abnahme von
+VS Code/Kilo/LM Studio bleibt bis zum nächsten Lauf UNVERIFIED. Docker und Hyper-V
+werden nicht verwendet oder benötigt. PR, Main-Merge und Release setzen weiterhin
+erfolgreiche vollständige Zielnachweise voraus.
+
+## Isolierte Testimporte und Terminal-Fortschritt - Paket 2026.11.27.11
+
+Der angehängte Zielbericht (Helper 0.3.8, VS Code 1.148.0, Kilo 7.8.32) besteht
+echten Host, Trust, Helper-Prüfsummen, Git-Projekt, Erkennung, Gleichheit zum
+Arbeitsprofil, Kilo-Aktivierung und eingebettetes Programm. Neun von zehn
+Abhängigkeitsprüfungen bestehen. Ripgrep scheitert, weil Test-Toolchain.ps1
+ModelSelection.ps1 mit Assert-ShadowDirectPath nicht geladen hat. Inferenz und
+Sichtprüfung wurden nach diesem Fehler korrekt BLOCKED. Das belegt keine volle
+Zielabnahme. Der Testeinstieg lädt den Pfadschutz nun ausdrücklich.
+
+Der Regressionstest extrahiert und führt die tatsächliche Importanweisung des
+Testeinstiegs in einem frischen PowerShell-Prozess ohne vorherige Setup-Importe
+aus. Echte Prüfungen fehlender Dateien und falscher Hashes werden ausgeführt;
+die Programmversions-Grenze wird ausdrücklich simuliert. Erfolgreiche wie auch
+fehlgeschlagene Abhängigkeitsberichte enthalten zehn Ergebnisse, Starts, Laufzeiten
+und Reihenfolge/Zeitstempel. Damit verdecken vorgeladene Setup-Funktionen keinen
+fehlenden Import im getrennten Testprozess mehr.
+
+Jeder Host-Schritt speichert START vor seiner Aktion und behält geordnete
+Ergebnisereignisse. Abhängigkeitssnapshots entstehen vor/nach jeder Aktion. Der
+native Koordinator führt beide Quellen zusammen, zeigt Ereignisse einmalig auch
+bei sehr kurzen Schritten und meldet bei langen Schritten alle 15 Sekunden den
+Status. Trust und Sichtbestätigung nennen die notwendige Benutzeraktion.
+Abhängigkeitsfehler stehen direkt im übergeordneten Ergebnis; Teilergebnisse
+bleiben auch nach einem fehlgeschlagenen nativen Aufruf erhalten. Fortschritt
+erhält das Urteil; Endberichte, Abbruch und Schreibfehler erzeugen kein PASS.
+
+Der neue Regressionstest deckt verschachtelte Starts, kurze Ergebnisse,
+Laufzeiten, Zeitreihenfolge, einmalige Ausgabe, Warte-/Statusintervalle,
+Schwärzung, Ausschluss fremder Läufe, finales FAIL/BLOCKED und Ende der Meldungen
+nach Abschluss ab. Der echte Koordinator-Test übernimmt auch Unterereignisse, die
+vor seiner ersten Abfrage fertig sind, sowie den bestehenden Ersatzbericht bei
+Schreibfehlern. JavaScript-Tests belegen START vor Aktivierung und BLOCKED nach
+Abbruch des unterbrochenen Schritts. Desktop-/UI- und Kilo-Grenzen bleiben in
+diesen Regressionen ausdrückliche Simulationen; GPU-/Modellinferenz ist damit
+nicht bewiesen.
+
+Validierung: 104 JavaScript-Tests in 15 Dateien PASS (0 übersprungen) und alle
+17 ausgewählten PowerShell-Suiten PASS, darunter die neue Import-/Fortschrittssuite
+mit 21 Prüfungen und die Koordinatorsuite mit 60 Prüfungen. Die Policy-Fixture
+importiert Runtime.ps1 nun wie der produktive Einstieg; ihr anfänglicher
+Importfehler und die bestandene Wiederholung mit 26 Prüfungen bleiben als lokale
+Nachweise erhalten. Die zuvor committete Importliste reproduziert separat den
+exakten Fehler des fehlenden Pfadschutzes. Regressionen für Router-Recovery,
+Modellladen/-reset/Speicherrechnung, Arbeitsprofil, Desktop-Runner, Reporting und
+unbeaufsichtigte Provisionierung bestehen ebenfalls.
+
+Die vollständige VS-Code-/Kilo-/LM-Studio-Abnahme auf dem Zielrechner bleibt bis
+zum nächsten dortigen Lauf UNVERIFIED. Docker und Hyper-V werden weder genutzt
+noch benötigt. Erfolgreiche Regressionen allein erlauben keinen PR, Main-Merge
+oder Release.
+
+## Gelöschte Installation und verwaister Router - Paket 2026.11.27.10
+
+Der nächste Provisioning-Ausschnitt startet alle vier Modellrollen-Prüfungen,
+lädt das Hauptmodell erneut und scheitert danach an fehlenden Router-Steuerdaten.
+Der Benutzer hat vor Provisioning alles außer models gelöscht. Die Meldung belegt
+eine Antwort des erwarteten Router-Dienstes, identifiziert allein aber keinen
+Windows-Prozess und beweist nicht alle Modellergebnisse. Ein Node-Router kann
+Konsole und gelöschte Dateien überleben. Eine fehlende Pooldatei übersprang bisher
+den frühen Stopp; der Fehler wurde erst nach Modellarbeit erkannt. Ein passender
+gesunder Router konnte zudem ohne Prüfung vorhandener Steuerdaten weiterlaufen.
+
+Configure prüft/stoppt den Endpunkt nun vor der Modellarbeit auch ohne alten Pool.
+Der normale Weg bleibt der authentifizierte Stopp. Bei fehlenden Steuerdaten
+erlaubt erst die Prüfung von Loopback-Port/PID, exaktem Node-Programm, vollständigem
+Start mit zwölf Argumenten dieser Installation, Routing-Digest, PowerShell- und
+Controllerpfaden, Windows-Benutzer-SID und Startzeit gegen ein gebundenes
+Prozesshandle die Wiederherstellung. Eine zweite Statusprüfung muss dieselbe
+PID/Digest und einen inaktiven Zustand bestätigen. Nur dieser Prozess wird mit
+begrenzten Wartezeiten beendet. Fremde/aktive/nicht prüfbare Prozesse sowie
+falsche vorhandene Steuerdaten führen zu keinem erzwungenen Stopp. CIM-Aufrufe
+sind auf fünf Sekunden begrenzt. Der freie Port wird geprüft. Wiederherstellungs-
+nachweise werden ohne Geheimnisse gespeichert/gesichert und in den Provisioning-
+Bericht übernommen; die Vorprüfung liefert routerReset. Auch der Desktop-Start
+verwendet Router ohne Steuerdaten nicht ungeprüft weiter. Das Protokoll bleibt gleich.
+
+Die Regression startet echte Node-/HTTP-Kindprozesse und löscht alle Testdateien
+außer models bei lebendem Router. Sie durchläuft die echte Setup-Vorprüfung,
+Wiederherstellung/neue Steuerdaten, authentifiziertes erneutes Provisioning,
+Dateinutzung mit SkipModelDownload und Download-/Kopier-/Hashlogik für fehlende
+Dateien. Gegenproben prüfen falschen Benutzer, Programme, PID, Port/Adresse,
+Installations-/Konfigurations-/Controllerpfade, Startzeit, Zusatzargumente, Digest,
+verweigerte Metadaten und einen inzwischen aktiven Router. Windows-Argumentparser
+und Prozesshandles sind echt; CIM-/Portmetadaten, Curl-Transport und LM Studio
+sind ausdrücklich simuliert. Kleine Testdateien belegen keine GGUF-Inferenz oder
+echte Modelldownloads.
+
+Die gemeinsame JavaScript-Gruppe mit 15 Dateien besteht 104 Tests ohne
+übersprungene oder fehlgeschlagene Fälle. Alle 16 ausgewählten PowerShell-Suiten
+bestehen: neuer Provisionierungszyklus (29 Checks, nach Umstellung der Test-
+Bereinigung auf eigene Prozesshandles erneut geprüft), Router (18), Modellpool
+(51), native Modellladefehler (29), Teil-GPU-Offload (14), Configure-Reset (23),
+Modellaktionsrichtlinien, Abnahmestart/-richtlinien/-integration/native Fristen,
+VS-Code-Profil/Einstellungen, Desktop-Sammler, Bericht (14) und automatische
+Optionen. Die Berichtsregression belegt eingebettete Wiederherstellungsnachweise.
+Das sind Entwicklungsregressionen mit den genannten simulierten Grenzen, keine
+GPU-Abnahme des Zielsystems.
+
+Eine direkte native CIM-Abfrage ist durch die Client-Richtlinie dieses
+Entwicklungshosts BLOCKED; kein anderer Zugangsweg umgeht dies. Echte Prozess-
+zuordnung/Wiederherstellung, Erstinstallation mit und ohne Download, erneutes
+Provisioning sowie volle GPU-/Kilo-/VS-Code-Abnahme bleiben bis zur Wiederholung
+auf dem Ziel-PC UNVERIFIED. Erst erfolgreiche Zielnachweise erlauben PR,
+Main-Merge und Release. Tests und Zielablauf benötigen kein Docker oder Hyper-V.
+
+## VS-Code-/Kilo-Starteinstellungen vor Trust vorbereiten - Paket 2026.11.27.9
+
+Der nächste Textbericht vom Zielsystem verwendet Helfer 0.3.6 und VS Code 1.148.0.
+Host, Trust, Helfer-Prüfsummen, erzeugtes Git-Projekt und Kilo-Erkennung bestehen.
+Die Gleichheitsprüfung scheitert an genau zwei Einstellungen: extensions.autoUpdate
+ist geändert, terminal.integrated.commandsToSkipShell neu ergänzt. Die fünf anderen
+Ausgangsdateien sind bytegleich. Aktivierung, Laufzeit-/Abhängigkeitstests und alle
+Modellfälle bleiben BLOCKED. Der Bericht erfasst Schlüsselnamen, keine alten/neuen
+Werte; erfolgreiche Inferenz wurde nicht beobachtet.
+
+Die Schlüssel passen zum nachgeprüften Startverhalten der Programme. VS Code 1.125
+dokumentiert die automatische Migration von false zum neuen off-Wert; der
+1.124-Quellcode akzeptiert noch das alte boolesche Schema. Kilo 7.8.32 ergänzt bei der
+Aktivierung vier Windows-Agent-Manager-Befehle in der Terminalliste. Quellen:
+
+- [Versionshinweise VS Code 1.125](https://code.visualstudio.com/updates/v1_125#extension-auto-update-setting)
+- [Konfigurationsquelle VS Code 1.124](https://github.com/microsoft/vscode/blob/1.124.0/src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts)
+- [Kilo-Startquelle 7.8.32](https://github.com/Kilo-Org/kilocode/blob/v7.8.32/packages/kilo-vscode/src/extension.ts)
+
+Setup ermittelt jetzt die tatsächlich installierte Code-Version, protokolliert
+einen Versionstest und speichert das Ergebnis in toolchain.json/provisioning-report.json.
+Das gemeinsame Arbeitsprofil setzt ab 1.125 den gültigen off-Wert, davor false.
+Kilos vier Windows-Terminalbefehle werden vorbereitet; eigene Einträge bleiben
+erhalten. Änderungen werden gesichert, Wiederholungen bleiben unverändert.
+Ungültige Terminallisten und unbekannte Code-Versionen stoppen vor dem
+Überschreiben der Einstellungen. Der Profilaufbau meldet Erfolg. Die Abnahme
+behält vollständige Werte-/Bereichs- und Quellprüfungen; keine Abweichung wird
+pauschal erlaubt und keine Baseline nach dem Start erneuert.
+
+Der gemeinsame Node-Lauf mit 15 Dateien besteht 104 Tests ohne übersprungene oder
+fehlgeschlagene Fälle. Neue native PowerShell-/Node-Integration prüft Profilaufbau
+für 1.105.1 und 1.148.0, unveränderte Dateien nach bekannter Programm-Initialisierung,
+vollständige Konfigurationsgleichheit und weiterhin erkannte echte Änderungen an
+beiden gemeldeten Schlüsseln. Alle neun ausgewählten PowerShell-Suiten bestehen:
+Produktionsstart (58 Checks), Profil/VSIX (48), echter Setup-/Profilerhalt samt
+Abbruch bei unbekannter Version (8), Abnahmerichtlinien, Provisioning-Integration,
+native Fristen, Desktop-Sammler, Provisioning-Bericht und automatische Optionen.
+Bestehende Hosteinschränkungen bei Klon/Junction bleiben unverändert.
+
+Profilaufbau und Start-Transformationsregression verwenden echtes PowerShell und
+Dateien. VS-Code-APIs und Programm-Transformationen sind synthetische Grenzen.
+Echte GUI-/Modellerfolge sind damit nicht belegt. Diesen exakten Kandidaten auf
+dem Ziel-PC erneut ausführen. Zielabnahme bleibt UNVERIFIED; PR, Main-Merge und
+Release warten weiterhin auf erfolgreiche Zielnachweise. Docker/Hyper-V sind
+nicht erforderlich.
+
+## Einstellungsgleichheit und erhaltene Fehlernachweise - Paket 2026.11.27.8
+
+Der gelieferte Textanhang enthält einen abgeschlossenen FAIL-Bericht von Helfer
+0.3.5. Echtes VS Code, Workspace Trust, passende Helfermodule, erzeugtes Git-Projekt
+und Kilo-Erkennung bestanden. Die Produktionskonfiguration scheiterte danach am
+rohen SHA-256-Vergleich von settings.json. Alle Aktivierungs-, Abhängigkeits- und
+Modellprüfungen wurden BLOCKED; Inferenz wurde nicht belegt. Ein Schreibfehler
+des Berichts ist in diesem Lauf nicht erfasst. Der Bericht enthält keine Differenz
+zwischen ursprünglichen und aktuellen Einstellungen. Daher belegt er nicht, ob
+Formatierung oder tatsächlich geänderte Werte den Hashunterschied auslösten.
+
+Die Einstellungsdatei muss nun dieselben vollständigen JSONC-Schlüssel/Werte wie
+die vor dem Start erfasste Arbeitskonfiguration enthalten. BOM, Kommentare,
+abschließende Kommas, Einrückung und Schlüsselreihenfolge dürfen sich bei gleichen
+Werten ändern. Neue, entfernte und geänderte Werte führen weiterhin zu FAIL,
+ebenso wirksame Wert-/Bereichsüberschreibungen und geänderte Kilo-Konfiguration.
+Die fünf anderen Konfigurations-/Quelldateien behalten exakte Byte-Prüfungen.
+Beide Byte-Prüfsummen und semantische Einstellungsprüfsummen werden erfasst.
+Teilnachweise bleiben bei Fehlern erhalten: geprüfte Datei-Hashes, geänderte
+Schlüsselnamen und abweichende Einstellungsbereiche, ohne Werte in die Differenz
+zu kopieren. Keine Baseline wird aus möglicherweise geänderten Einstellungen
+erneuert; die Vertrauensrichtlinie bleibt erhalten. Der Test nutzt das Arbeitsprofil.
+
+Der gemeinsame JavaScript-Lauf mit 14 Dateien besteht 102 Tests ohne übersprungene
+oder fehlgeschlagene Fälle. Die neun Konfigurationsfälle prüfen JSONC-Formatierung,
+echte neue/entfernte/geänderte Werte, ungültige Inhalte, geänderte Quellbytes,
+wirksame Bereichsüberschreibungen sowie Projekt-/Profilidentität. Die Runner-
+Regression belegt außerdem die gespeicherte Konfigurationsfehlermeldung samt
+Schlüsseldifferenz vor blockierter Aktivierung/Inferenz (synthetische Host- und
+Konfigurationsgrenze). Alle acht ausgewählten PowerShell-Suiten bestehen:
+Produktionsstart (56 Checks), Richtlinien, Provisioning-Integration, native Fristen,
+Profil/VSIX, Desktop-Sammler, Provisioning-Bericht und automatische Optionen.
+Echte GPU-/Modell-/GUI-Erfolge auf dem Zielsystem sind damit nicht belegt.
+Frühere Hosteinschränkungen bei Klon/Junction bleiben unverändert.
+
+Die genaue Einstellungsänderung des Ziellaufs bleibt ohne ursprüngliche und
+aktuelle Einstellungen unbekannt. Bleibt eine echte Änderung bestehen, muss der
+nächste Bericht ihre Schlüssel benennen. Eine erfolgreiche Modell-/GUI-Zielabnahme
+bleibt UNVERIFIED. Dieses exakte Paket vor PR, Main-Merge oder Release dort erneut
+prüfen. Docker und Hyper-V sind nicht erforderlich.
+
+## Austausch des Windows-Abnahmeberichts - Paket 2026.11.27.7
+
+Der nächste Ziellauf brach direkt nach Workspace Trust mit EPERM beim Umbenennen
+einer vollständigen temporären Datei auf acceptance.json ab. Eine echte Windows-
+Reproduktion hält die Zieldatei mit FileShare.ReadWrite ohne Delete-Freigabe offen
+und erzeugt denselben EPERM-/rename-Fehler. Der PowerShell-Koordinator las diese
+Datei bisher regelmäßig per Get-Content. Die einzelne Logzeile belegt nicht, welcher
+Prozess das Handle hielt; externe Leser können denselben Fehler auslösen.
+
+Der Koordinator liest vollständige Schnappschüsse nun mit ReadWrite- und Delete-
+Freigabe. Atomare Schreibvorgänge erhalten die Zieldatei und wiederholen EPERM,
+EACCES und EBUSY höchstens fünf Sekunden. Andere Fehler brechen sofort ab. Bleibt
+der Austausch gesperrt, bleibt die vollständige temporäre Datei zur Diagnose
+erhalten. Die Abnahme endet mit FAIL und schreibt acceptance.failure.json samt
+JUnit. Der Koordinator übernimmt dieses Endergebnis, aktualisiert latest.json/JUnit
+und meldet es an Provisioning. Neustartsperre und Wiederverwendung eigener
+Testprojekte berücksichtigen den Fehlerbericht ebenfalls; VS Code prüft weiterhin
+das aktuelle Workspace-Vertrauen. Schreibfehler werden getrennt von Vertrauens-,
+Modell- oder Aktivierungsfehlern erfasst. Endgültiges JSON folgt seiner JUnit-Datei.
+
+Test-AcceptancePersistence.mjs besteht sechs Prüfungen: vorübergehende Sperrcodes,
+dauerhafte Sperren mit erhaltenen Nachweisen, sofortiger Abbruch bei anderen
+Fehlern, echte Windows-Sperre mit anschließender Freigabe, endgültiger Fehlerbericht
+ohne native/Modellarbeit und 150 echte Node-Schreibvorgänge parallel zu 150 echten
+PowerShell-Lesevorgängen. Die Startsuite besteht 56 Checks einschließlich Übernahme
+des Fehlerberichts bei weiterhin RUNNING im alten Hauptbericht und FAIL in
+latest.json. Ihre GUI-Grenze ist synthetisch; Zielinferenz und Darstellung sind
+damit nicht belegt.
+
+Der gemeinsame JavaScript-Lauf mit 14 Dateien besteht 98 Tests ohne übersprungene
+oder fehlgeschlagene Fälle. Alle acht ausgewählten PowerShell-Suiten bestehen:
+Abnahmestart, Richtlinien, Provisioning-Integration, native Fristen, VS-Code-Profil/
+VSIX, Desktop-Runner, Provisioning-Bericht und automatische Optionen. Dazu gehört
+ein echter konsolenfreier WinExe-Sammler mit Kindprozess. Bestehende Modellwahl-,
+Klon- und Junction-Zweige des vorherigen Kandidaten wurden nicht erneut geprüft;
+ihre dokumentierten Hosteinschränkungen bleiben von der Zielabnahme getrennt.
+
+Die Zielabnahme dieses exakten Kandidaten bleibt UNVERIFIED. Provisioning und
+Abnahme auf dem Ziel-PC erneut ausführen. Docker und Hyper-V sind nicht nötig.
+Vor erfolgreicher Zielabnahme gibt es keinen PR, Main-Merge oder Release.
+
+## Automatische Modelloptionen und Configure-Modellreset - Paket 2026.11.27.6
+
+Das nächste Ziel-Setup brach nach der Prüfung vorhandener Modelldateien ab: Ein
+manuell geladenes LM-Studio-Modell hatte nach dem Löschen der Laufzeitdaten keinen
+erhaltenen LoKiEnte-Eigentumsnachweis. Configure stoppt nun den bekannten inaktiven
+verwalteten Router, entlädt eindeutig identifizierte lokale Instanzen gezielt per
+zeitlich begrenzter REST-Anfrage und prüft die leere Modellliste vor GPU-/RAM-Messung
+für Empfehlungen und Smoke-Tests. Dieser explizite Configure-Schritt kann aktive
+lokale Inferenz unterbrechen. Modelldateien und die normalen Eigentumsprüfungen
+des Runners/Controllers bleiben erhalten. Fehlende ausdrücklich gewählte eigene
+Single-Modelldateien liefern weiterhin vor einer Unterbrechung die manuellen
+Downloadhinweise. Keep führt keinen Modellreset aus.
+
+Neue Schalter durchlaufen PS5.1-Bootstrap, JSON-Kindprozess und PS7-Setup:
+UseRecommendedModelsBasedOnGPU wählt aktuelle GPU-/RAM-Empfehlungen ohne Modellfragen
+(Configure, identische vorhandene Dateien nutzen, fehlende herunterladen);
+SilentMode bestätigt die erste Installationsabfrage ausdrücklich für diesen Aufruf;
+WorkspaceTrust bevorzugt ein eigenes früher vertrautes Testprojekt im selben
+Arbeitsprofil. Die Berichtslauf-ID bleibt neu; Projekt und Workspace-Pfad bleiben
+gleich. VS Code muss das tatsächliche aktuelle Vertrauen bestätigen. Neue/gelöschte
+Profile, Widerruf und fehlende Historie können die normale Rückfrage erfordern.
+Keine Vertrauensdatenbank oder globale Sicherheitsoption wird bearbeitet. Die
+Kilo-Sichtprüfung bleibt manuell und beachtet Abbruch/Gesamtfrist. LM Studios
+Katalogerkennung endet nach höchstens 30 Prüfungen. Bestätigungsquelle, automatische
+Auswahlstrategie/Hardware und Reset-Ergebnis werden lokal protokolliert.
+
+Lokale Regressionen: 92 JavaScript-Tests im gemeinsamen Lauf von 13 Dateien bestanden.
+Die PowerShell-Gruppe bestand 27 Suiten; nativer Git-Klon und Junction-Anlage bleiben
+durch diesen Entwicklungshost BLOCKED. Zusätzliche bestehende Modellwahl- und
+Bootstrap-Junction-Zweige haben dieselbe Hosteinschränkung. Neue Optionsprüfungen
+bestanden 20 Checks mit echten Hashes/Dateien und realer JSON-/PowerShell-Übergabe;
+der Configure-Reset bestand 23 Checks zu fehlender Eigentumsdatei, gezieltem Entladen,
+Nachkontrolle und unveränderten normalen Eigentumsprüfungen. Die Startsuite bestand
+53 Checks einschließlich echtem Git-Projekt-Reuse bei neuer Berichtslauf-ID.
+Modellpool 51, native Fehlerbehandlung 29 und Teil-GPU-Offload 14 Checks bestanden.
+Echte Setup-Integrationsschritte belegen automatische Empfehlungen ohne Rückfragen
+bis zur Pool-Grenze und keinen Reset unter Keep.
+
+Dieser Kandidat verändert keinen laufenden Test/Installation auf einem anderen PC.
+Echtes GPU-/Modellentladen, Inferenz und GUI-Abnahme sind dort mit genau diesem Paket
+neu zu prüfen. Die Zielabnahme bleibt UNVERIFIED. Erst erfolgreiche Nachweise erlauben
+PR, Main-Merge und Release. Docker und Hyper-V sind nicht erforderlich.
+
+## Kilo-Start, Output-Rückkopplung und Abnahme im Arbeitsprofil - Paket 2026.11.27.5
+
+Die nächste Zieldiagnose zeigt einen vertrauten Host und danach eine in weniger
+als vier Sekunden blockierte Abnahme: Kilo wurde vor abgeschlossener Erkennung
+abgefragt. Derselbe Host aktivierte Kilo etwa zwölf Sekunden später. Kein
+Modell-Roundtrip lief. Dem erzeugten Projekt fehlten Git-Repository und erster
+Commit. Ein Handler des Swagger Viewers für Dokumentänderungen erzeugte 153
+Renderer-Fehler, während das bereits fertige Testfenster weiter Logs übernahm.
+Der Upload enthält Diagnose-/Abnahmenachweise, keinen neuen Provisioning-Report.
+
+Dieser Kandidat wartet auf Kilos Erkennung und erfasst installierte und im Host
+sichtbare Erweiterungen getrennt. Das synthetische Projekt erhält per echtem,
+zeitlich begrenztem Git ein eigenes Repository mit erstem Commit. Geerbte
+Git-Schreibumleitungen, Hooks und Signierung werden dabei nicht verwendet.
+Benutzer-Repositories bleiben erhalten. Kilos Worktree-Verwaltung benötigt einen
+vorhandenen Commit als Ausgangspunkt.
+
+Die Abnahme nutzt jetzt das tatsächliche verwaltete Arbeitsprofil und installierte
+Erweiterungsverzeichnis. Desktop und Test teilen nativen Sammler, Startargumente,
+Umgebungsaufbau und Workspace-Generator. Offene verwaltete Fenster blockieren den
+Start. Datei-Prüfsummen der Konfiguration/Quellen, ausdrücklich gesetzte wirksame
+Einstellungen, verfügbare Benutzer-/Workspace-Werte und gespeicherte gegenüber
+laufender Kilo-Konfiguration müssen übereinstimmen. Geerbte Standard-Objektschlüssel
+bleiben zulässig. Die im echten Host sichtbaren Erweiterungen werden erfasst.
+Der Seitenleistenbefehl fragt nach dem Schließen seines Fensters und startet danach
+dieselbe native Abnahme durch einen unsichtbaren Runner.
+
+Identische kürzlich erfasste VS-Code-Warnungen/-Fehler samt Stackfortsetzungen
+werden je Quelle mit stillen Zählern und Originalpfaden zusammengefasst. Andere
+Fehler bleiben sichtbar; die Original-Logs behalten alle Vorkommnisse. Das
+unterbricht die Output-Rückkopplung ohne Änderung der Dritterweiterung. Erst nach
+gespeichertem Bericht erscheint das Ergebnis, die Weiterleitung im Testfenster
+stoppt, und ein Host-Neuladen wiederholt keinen fertigen Lauf. Abbruch und
+Gesamtfrist blockieren die Abnahme, beenden deren nativen Kindprozess und erhalten
+Befehlsnachweise. Ein späterer Inferenz-PASS lässt sich daraus nicht ableiten.
+
+Lokale Nachweise: 89 JavaScript-Fälle im gemeinsamen Lauf von 13 Dateien bestanden.
+Der PowerShell-Lauf bestand 22 Suiten; nativer lokaler Git-Klon und Junction-Anlage
+bleiben durch Windows-Einschränkungen dieses Entwicklungshosts BLOCKED. Die neue
+Startprüfung bestand 28 Checks mit echtem Node/Git/Dateisystem/Workspace-Aufbau
+und simulierter GUI-Grenze einschließlich vorzeitig beendetem Editor. Der native
+Sammler schreibt den Exitstatus atomar mit begrenzten temporären Pfadlängen. Die
+zusätzliche Bootstrap-Suite ist bei der Junction-Anlage auf diesem Host BLOCKED.
+Der kontrollierte Dokumentänderungs-Test kommt zur
+Ruhe und leitet neue andere Fehler weiterhin weiter. Der gelieferte Renderer-Log
+reduziert sich von 153 Swagger-Meldungen auf seine zwei unterschiedlichen Blöcke;
+insgesamt werden 170 identische Warn-/Fehlerblöcke mit 3.643 Zeilen unterdrückt.
+
+Echte VS-Code-/Kilo-/LM-Studio- und Sichtabnahme auf dem Ziel-PC bleiben UNVERIFIED.
+Docker und Hyper-V werden nicht benötigt. Mit dem erzeugten Installer dieses
+Branches neu provisionieren, verwaltete Fenster schließen und den nativen Test
+wiederholen. Erst erfolgreiche Zielnachweise erlauben PR, Main-Merge und Release.
+
 ## Provisioning-Diagnose, nativer Launcher und Projektreparatur - Paket 2026.11.27.3
 
 Dieser Stand ergänzt laufende Berichte mit Schema 2, Bootstrap-Übergabenachweise,
@@ -26,6 +416,50 @@ mit einem gesondert initialisierten Repository weiter; sie zählen nicht als erf
 Klon. Bestehende Junction-Prüfungen bleiben ebenfalls durch Zugriffsverweigerung blockiert.
 Es werden dafür weder VM noch Container verwendet. Fehlender Nachweis auf dem Ziel-PC
 bleibt ausdrücklich ungeprüft.
+
+## Nachbesserung zum Zielrechner-Bericht - Paket 2026.11.27.4
+
+Der gelieferte Windows-Lauf von Build 2026.11.27.3 endete mit Warnungen. Die echte
+Abnahme meldete einen Host-PASS und acht BLOCKED-Fälle wegen fehlendem Workspace
+Trust. Kilo-/UI-Inferenz wurde in dieser Abnahme nicht ausgeführt. Die separaten
+Provisioning-Smoke-Tests bestanden für drei Modelle; coder-high blieb ungeprüft.
+Der absichtliche CLI-Fähigkeitstest ohne Modell war der einzige native Befehl mit
+Exitcode ungleich null. Ein fehlender registrierter Projektordner ist eine eigene
+Reparaturwarnung.
+
+Korrekturen dieses Builds:
+- Normaler VS-Code-Start mit isoliertem Profil und installiertem Helfer 0.3.2
+  ersetzt den Extension-Entwicklungs-/Teststart. Workspace Trust bleibt aktiv;
+  Manage Workspace Trust öffnet die Verwaltung. Die Entscheidung hat bis zu zehn
+  Minuten Zeit; laufender Report und Konsole zeigen die Wartephase. Es werden
+  weder Vertrauensdatenbank noch globale Sicherheitseinstellungen geändert.
+- LM-Studio-Gesamtschätzung minus GPU-Anteil wird gegen Host-RAM geprüft,
+  GPU-Anteil gegen VRAM; Reserven von 3 GiB/1 GiB bleiben bestehen. Einzelmodell
+  und Modellpool verwenden dieselbe Prüfung. Ungültige Schätzungen oder geringe
+  Sicherheit erlauben weiterhin keinen normalen Ladevorgang. Die gemeldete
+  Hardware-/Schätzkombination ist synthetisch abgedeckt; echtes Laden ist auf dem
+  Zielrechner erneut zu prüfen.
+- Kontext-/Speicherzahlen und Wahrheitswerte bleiben im JSON erhalten;
+  Pipeline-Zahlen werden nicht mehr zu leeren Objekten.
+- Nur der genaue negative Fähigkeitstest traegt EXPECTED_NONZERO_EXIT; Exitcode
+  und Streams bleiben erhalten. Echte Modell-/Runtime-/Authentifizierungsfehler
+  bleiben Fehler. Historische Logs behalten ihren Schweregrad als Kennzeichnung,
+  erzeugen aber keine neue Live-Fehlermeldung.
+
+Lokale Regressionen: 70 JavaScript-Fälle im gemeinsamen Lauf von zehn Dateien
+bestanden; Modellpool 51, Teil-Offload/Speichergrenzen 14, Einzelmodell-Fit 6,
+native Modellfehler 29, CLI-Kompatibilität 16, CPU-Embedding 47, Reportwerte 13
+und Abnahmerichtlinie 25 Prüfungen bestanden. Im ersten breiten Lauf überschritt
+der Deadline-Test unter Last seine Grenze. Prozessstart und Befehlsausführung
+nutzen jetzt ein gemeinsames Zeitbudget; danach bestand die unveränderte Suite
+für native Befehle/Kilo-Konfiguration/Logging mit sieben Prüfungen. Lokaler
+Git-Klon und Junction-Erstellung bleiben durch die Agentenumgebung BLOCKED.
+Der Audit unter Windows PowerShell 5.1 bestand alle 51 Prüfungen, einschließlich
+der extrahierten Fähigkeits-Hilfsfunktion. Die abschließenden Diagnose-/Starttests
+bestanden 20 Fälle, darunter aktuelle Startfehler gegenüber datierter Loghistorie.
+Dies ist ein Fix-Kandidat auf eigenem Branch. Ein neuer bestandener
+Zielrechner-Lauf mit echten Kilo-Antworten ist Voraussetzung für PR, Main-Merge
+und Release.
 
 ## Echte Toolketten-Abnahme und gemeinsame Ausgabe - Paket 2026.11.27.2
 
@@ -61,7 +495,8 @@ Test-RouterEvidence.mjs, Test-ToolchainNative.ps1, Test-ToolchainPolicy.ps1,
 Test-ToolchainProvisioning.ps1, Test-VsCodeStartup.mjs, Test-VsCodeProfile.ps1,
 Test-RouterLifecycle.ps1, Test-RipgrepIntegration.ps1 und Test-SelectionIntegration.ps1.
 Die installierte Abnahme startet über app/Test-Toolchain.ps1; vscode-tests/toolchain.cjs
-ist der echte Extension-Host-Einstieg. Berichte bleiben lokal unter diagnostics/toolchain.
+ist der historische Extension-Host-Testeinstieg. Seit Build 2026.11.27.4 startet stattdessen
+der installierte Helfer im normalen Fenster. Berichte bleiben lokal unter diagnostics/toolchain.
 
 Lokale Validierung vom 27.11.2026: Der kombinierte JavaScript-Lauf mit neun Suiten
 bestand 61 Fälle. Der abschließende Startup-Einzellauf prüft zusätzlich das Zeitlimit

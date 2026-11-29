@@ -6,7 +6,29 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.11.27.3 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.11.27.12 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+
+## Erstinstallation und erneute Provisionierung
+
+Der lokale Modellrouter läuft als unsichtbarer Node-Prozess. Gelöschte
+Installationsdateien beenden einen bereits laufenden Prozess nicht. Configure
+prüft den Router-Endpunkt vor Modellreset, Downloads und Modelltests, auch wenn
+die alte Pooldatei fehlt. Mit vorhandenen Steuerungsdaten erfolgt ein
+authentifizierter Stopp. Nach gelöschten Steuerungsdaten darf nur ein inaktiver
+Router wiederhergestellt werden, dessen Windows-Benutzer, Node-Programm,
+vollständige Kommandozeile dieser Installation, Loopback-Port/PID und Startzeit
+übereinstimmen. Ein gebundenes Prozesshandle beendet genau diesen Prozess;
+kein Prozessbaum wird beendet. Aktive, fremde, veränderte oder nicht eindeutig
+prüfbare Prozesse blockieren das Setup vor der Modellarbeit.
+
+`provisioning-report.json` erfasst `routerReset` und bei einer Wiederherstellung
+die lokalen Nachweise aus `runtime/router-recovery.json`. PID, Methode und
+Identitätsprüfungen bleiben ohne Steuerungsgeheimnisse erhalten; ältere
+Wiederherstellungsberichte werden gesichert. Auch der Start stellt einen sonst
+passenden Router ohne Steuerungsdaten wieder her, statt ihn ungeprüft weiter zu
+verwenden. Geprüfte Modelldateien bleiben erhalten und werden genutzt; fehlende
+Dateien durchlaufen den normalen geprüften Download. Configure führt die
+Modellprüfungen anschließend erneut aus. Docker und Hyper-V sind nicht nötig.
 
 ## Desktop-Projekte und Provisioning-Diagnose
 
@@ -32,7 +54,7 @@ VS-Code-Profil eine zum Start gehörende Bestätigung geschrieben hat. Die CLI-L
 installierter Extensions allein belegt keine laufende Extension. Kilos Erkennung
 wartet auf Registrierung und Workspace Trust. Installiert, aber nicht verfügbar,
 fehlend und Aktivierungsfehler werden getrennt diagnostiziert. Der Helfer hat Version
-0.3.1; nach dem Update von 0.2.6 müssen alte verwaltete VS-Code-Fenster vollständig
+0.3.10; nach dem Update von 0.2.6 müssen alte verwaltete VS-Code-Fenster vollständig
 geschlossen werden. Interne SQLite-Aktivierungszustände werden nicht verändert.
 
 Unter **Ausgabe → LoKiEnte** stehen auch Konsolenausgaben des Launchers und Editors.
@@ -56,17 +78,83 @@ lokalen Git-Klon. **Docker und Hyper-V werden weder benötigt noch gestartet.** 
 optionale Offline-VM-Funktion bleibt davon getrennt. Übersprungene, blockierte und
 fehlgeschlagene Prüfungen werden niemals als bestanden ausgegeben.
 
+### Automatische Empfehlungen und erste Bestätigung
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+- `-UseRecommendedModelsBasedOnGPU` wählt für alle angeforderten Rollen aktuelle
+  GPU-/RAM-Empfehlungen ohne Modellabfrage und Bestätigung. Das impliziert Configure.
+  Geprüfte identische Modelldateien werden verwendet; nur fehlende Dateien werden
+  heruntergeladen. Gespeicherte Modellwahlen überschreiben diesen expliziten Modus
+  nicht. Passt keine Empfehlung zu den geschätzten Reserven, endet Setup mit einem
+  Nachweis statt einer Rückfrage zum Erzwingen. Echte Fit-/Runtime-Tests bleiben aktiv.
+- `-SilentMode` bestätigt die erste Installationsabfrage `y` ausdrücklich für diesen
+  Aufruf. Zielprüfungen, Migrationswahl und Testbeobachtungen behalten ihr Verhalten;
+  der Schalter wird nicht als Zustimmung für spätere Installationen gespeichert.
+- `-WorkspaceTrust` versucht, ein eigenes Testprojekt mit protokollierter erfolgreicher
+  Vertrauensprüfung im gleichen Arbeitsprofil wiederzuverwenden. Bericht und Lauf-ID
+  bleiben neu. VS Code prüft den aktuellen Vertrauensstatus erneut. Ein neues/gelöschtes
+  Profil, widerrufenes Vertrauen oder fehlende Nachweise können die normale erste
+  Bestätigung erfordern. Vertrauensdatenbanken und globale Sicherheitsoptionen werden
+  nicht bearbeitet.
+
+`-RunAcceptanceTest` startet die Abnahme automatisch. Die abschließende Sichtprüfung
+der Kilo-Antwort bleibt eine manuelle Beobachtung und wird durch diese Optionen
+nicht zu einem automatischen PASS. Vor Provisioning/Test verwaltete VS-Code-Fenster schließen.
+
+Configure entlädt aktuell geladene lokale LM-Studio-Instanzen **vor** der GPU-/RAM-Messung
+für Empfehlungen und den Modelltests. Das funktioniert auch nach dem Löschen der
+LoKiEnte-Laufzeitdaten bei weiterhin in LM Studio geladenem Modell. Der Bericht erfasst
+gezieltes Entladen und prüft, dass keine Instanz geladen bleibt. Aktive lokale Inferenz
+kann unterbrochen werden; Modelldateien bleiben erhalten. Keep und die normalen
+Eigentumsprüfungen des Desktop-Runners/Routers behalten ihr bisheriges Verhalten.
+LM Studios Modellverzeichnis muss weiterhin auf die erhaltenen Dateien zeigen.
+Die Katalogerkennung endet spätestens nach 30 Prüfungen statt endlos zu warten.
+
 ## Installierte Toolkette prüfen
 
-Das Provisioning fragt jetzt **Run the real VS Code/Kilo/LM Studio acceptance? [Y/n]**.
+Das Provisioning fragt jetzt **Run the real VS Code/Kilo/LM Studio acceptance in your managed work profile now? [Y/n]**.
 Enter startet den Test; `n` überspringt ihn. Mit `-RunAcceptanceTest` startet er ohne
 diese Konsolenabfrage, mit `-SkipAcceptanceTest` wird er ausdrücklich übersprungen.
 Beide Schalter schließen sich aus und werden beim nächsten Update erneut gewählt.
 Überspringen bedeutet **ungeprüft**.
 
-Der Test öffnet ein eigenes VS-Code-Testfenster. Bestätige bei Bedarf das Vertrauen
-für dessen synthetischen Arbeitsbereich und am Ende die fertig angezeigte Antwort
-im echten Kilo-Chat. Geprüft werden installierte Abhängigkeiten, beide Kilo-Runtimes,
+Schließe zuerst alle verwalteten LoKiEnte-Fenster. Der Test verwendet das
+**tatsächliche Arbeitsprofil** unter `vscode-data`, das installierte
+Erweiterungsverzeichnis sowie denselben nativen Desktop-Sammler, dieselben
+Startargumente, den Umgebungsaufbau und den Workspace-Generator wie der
+Desktop-Runner. Ein frisches Standardprofil wird nicht eingesetzt. Vorhandene
+Einstellungen, Erweiterungen und deren Aktivierungszustand bleiben erhalten.
+Der Bericht erfasst SHA-256-Prüfsummen der gemeinsamen Konfiguration/Quellen,
+vergleicht wirksame Benutzer-/Workspace-Einstellungen und inventarisiert die
+im laufenden Host sichtbaren Erweiterungen. Abweichungen blockieren die Abnahme.
+Nur das erzeugte Projekt und die Abnahmesteuerung unterscheiden sich.
+Provisioning ermittelt vor dem Profilaufbau die installierte VS-Code-Version.
+Ab VS Code 1.125 wird `extensions.autoUpdate: "off"` gesetzt; ältere Versionen
+behalten den booleschen Wert `false`. Die vier Terminal-Tastaturbefehle des Kilo
+Agent Managers werden vor dem Start ergänzt; eigene Einträge bleiben erhalten.
+Arbeits- und Testsitzung verwenden dieselben Einstellungen. VS Code/Kilo müssen
+sie nach der Vertrauensfreigabe nicht erneut schreiben. Die Versionsabfrage ist
+ein protokollierter Testschritt; die erkannte Version steht in Toolchain- und
+Provisioning-Bericht. Unbekannte Versionen stoppen vor einer Profiländerung.
+Settings-JSONC wird anhand aller Schlüssel und Werte verglichen. Kommentare,
+Einrückung, BOM, abschließende Kommas und Schlüsselreihenfolge dürfen sich ändern,
+wenn die Werte gleich bleiben. Ursprüngliche und aktuelle Byte-Prüfsummen sowie
+semantische Prüfsummen bleiben im Bericht. Neue, entfernte oder geänderte
+Einstellungen führen weiterhin zu FAIL. Geänderte Schlüsselnamen und Abweichungen
+wirksamer Einstellungsbereiche bleiben auch bei fehlgeschlagener Gleichheitsprüfung
+im Bericht; Einstellungswerte werden nicht in diese Differenzen kopiert. Weitere
+Dateien der Ausgangskonfiguration müssen byteweise übereinstimmen.
+
+Das Testprojekt erhält ein eigenes Git-Repository mit erstem Commit, da Kilos
+Worktree-Verwaltung einen Commit als Ausgangspunkt benötigt. Benutzerprojekte
+werden durch diesen Test weder initialisiert noch committet. Prüfe und bestätige das Vertrauen für den erzeugten
+Arbeitsbereich. Bei Bedarf öffnet **Manage Workspace Trust** in der LoKiEnte-Meldung
+die Vertrauensverwaltung. Bis zu deiner Entscheidung steht im Report
+`waitingFor: workspace-trust` (höchstens zehn Minuten). Bestätige am Ende die
+fertig angezeigte Antwort im echten Kilo-Chat. Geprüft werden installierte Abhängigkeiten, beide Kilo-Runtimes,
 Werkzeugimporte/Dateisuche sowie ein echter Datei-Leseaufruf mit Modellantwort für
 jedes konfigurierte Modell. Im Dual-Modus wird zusätzlich eine echte Anfrage aus
 dem Kilo-Webview über den Router bis LM Studio zugeordnet. Aktiviertes Indexing
@@ -80,11 +168,63 @@ werden geschwärzt; Prompt-/Antwort-JSON und Debug-/Trace-Inhalte werden ausgela
 Meldungen, die ein Drittprogramm gar nicht protokolliert, lassen sich daraus nicht
 rekonstruieren. Ein erreichbarer API-Port allein belegt keine funktionierende Inferenz.
 
+Identische VS-Code-Warnungen und -Fehler samt Stacktrace werden je Quelle
+einmal weitergeleitet. Stille Wiederholungszähler und Quellpfade stehen im
+Abnahmebericht; die Original-Logs behalten alle Vorkommnisse. Weitergeleitete
+Drittprogrammfehler öffnen Output nicht wiederholt. Dadurch können Handler für
+Dokumentänderungen ihre Renderer-Fehler nicht endlos über Output zurückkoppeln.
+Am Ende verweist eine sichtbare PASS-/FAIL-/BLOCKED-Meldung auf den gespeicherten
+Bericht. Die Weiterleitung im Testfenster stoppt; ein Neuladen startet einen
+abgeschlossenen Lauf nicht erneut.
+
+Ältere Logeinträge tragen `[history INFO/WARN/ERROR]` und lösen keine neue
+Live-Fehlermeldung aus. Neue Fehler behalten ihre tatsächliche Schwere. Der
+absichtliche LM-Studio-Fähigkeitstest ohne Modell behält Exitcode 1 mit dem
+Reportstatus `EXPECTED_NONZERO_EXIT`; echte Modell-/Authentifizierungsfehler bleiben
+Fehler. GPU-Schätzungen werden gegen VRAM und der verbleibende Hostanteil
+(`gesamt - GPU`) gegen RAM geprüft; die Reserven von 1 GiB/3 GiB bleiben bestehen.
+
+
+Unter Windows geben Berichtsleser den Dateiaustausch frei. Atomare Schreibvorgänge
+wiederholen Freigabe-/Berechtigungsfehler höchstens fünf Sekunden, ohne den letzten
+Schnappschuss zu löschen. Eine dauerhafte Sperre beendet die Abnahme mit FAIL in
+`acceptance.failure.json` samt JUnit-Datei; der vollständige ausstehende Schnappschuss
+bleibt zur Diagnose erhalten. Provisioning und Neustarterkennung werten diesen
+Fehlerbericht aus.
+
+Die Abnahme öffnet die echte Kilo-Seitenleiste vor Abhängigkeits-/Modelltests,
+damit sich ihr Backend vor der abschließenden UI-Anfrage initialisieren kann.
+Fokus allein belegt keine Verbindung. `webviewExchange` erfasst Nonce-Hash,
+Request-ID, Route, Eingangs-/Wechsel-/Abschlussereignisse und Antwortabgleich ohne
+Prompt-/Antwortinhalte. Eine innerhalb von 60 Sekunden nicht beobachtete Anfrage
+scheitert mit eigener Fehlermeldung; für beobachtete Anfragen bleibt die
+Abschlussfrist von fünf Minuten. Anfragefehler, unfertige Antworten und Antworten
+ohne Testkennung bleiben Fehler. Nachgestellter User-Kontext verdeckt die
+ursprüngliche User-Kennung nicht; reine Assistant-/Tool-Echos belegen keine
+Zuordnung. Router-Runtime 2026.11.27.3 ersetzt ältere inaktive Router über den
+geschützten Lebenszyklus; laufende Arbeit bleibt erhalten.
+
+Provisioning im Vordergrund und `Test-Toolchain.ps1` zeigen für jeden
+Abnahmeschritt START und PASS/FAIL/BLOCKED mit Komponente und Laufzeit im Terminal.
+Auch die einzelnen Prüfungen im separaten Abhängigkeitsprozess werden während
+des Laufs übernommen. Lange Schritte melden alle 15 Sekunden den aktuellen
+Schritt, die verstrichene Zeit und die Zahl erfasster Ergebnisse. Workspace Trust
+und die Bestätigung der sichtbaren Antwort weisen ausdrücklich auf die notwendige
+Aktion in VS Code hin. Kurze Schritte bleiben auch dann sichtbar, wenn mehrere
+zwischen zwei Abfragen abschließen. Fortschrittsereignisse mit Zeitstempeln
+bleiben im Laufbericht und in `dependencies.json`; Zugangsdaten werden geschwärzt.
+Fortschritt ändert kein Ergebnis in PASS. Desktop-/Sidebar-Runner öffnen weiterhin
+kein Terminal; ihre Meldungen stehen in Output und lokalen Logs.
+
 Die lokalen Nachweise liegen unter `diagnostics/toolchain/latest.json` und
 `latest.junit.xml`, außerdem in einem eigenen Ordner je Lauf. `PASS` erfordert alle
 Pflichtprüfungen einschließlich der als manuell gekennzeichneten Sichtprüfung.
-`FAIL`, `BLOCKED` und `SKIPPED` gelten niemals als bestanden. Wiederholen kannst du
-den Test in der LoKiEnte-Seitenleiste (**Run toolchain acceptance**) oder in PowerShell 7:
+`FAIL`, `BLOCKED` und `SKIPPED` gelten niemals als bestanden.
+**Run toolchain acceptance** in der Seitenleiste fragt nach dem Schließen des
+aktuellen Fensters und startet einen unsichtbaren Runner. Dieser wartet bis zu
+60 Sekunden auf das geschlossene Arbeitsprofil und startet danach dieselbe native
+Abnahme. Weitere verwaltete Fenster müssen ebenfalls geschlossen sein.
+Alternativ alle Fenster selbst schließen und in PowerShell 7 starten:
 
 ```powershell
 pwsh -NoProfile -File D:\LoKi\app\Test-Toolchain.ps1 -InstallRoot D:\LoKi
