@@ -8,9 +8,15 @@ The hybrid variants require acceptance on both Windows machines before release.
 
 | Installer | Role | Default installation directory |
 | --- | --- | --- |
-| `Provision-LoKiEnte.ps1` | Local development and inference | The installer's directory, as before |
-| `Provision-LoKiEnte-HybridRemote.ps1` | GPU machine providing models over LM Link | `%SystemDrive%\LoKi-HybridRemote` |
-| `Provision-LoKiEnte-HybridClient.ps1` | Development machine using the bound remote GPU | `%SystemDrive%\LoKi-HybridClient` |
+| `Provision-LoKiEnte.ps1` | Local development and inference | Current PowerShell working directory |
+| `Provision-LoKiEnte-HybridRemote.ps1` | GPU machine providing models over LM Link | Current PowerShell working directory |
+| `Provision-LoKiEnte-HybridClient.ps1` | Development machine using the bound remote GPU | Current PowerShell working directory |
+
+Open PowerShell in the desired installation directory before each command. The
+examples explicitly use `-InstallRoot (Get-Location).Path`. This also applies when
+the installer is stored elsewhere; use its full path after `-File` in that case.
+Use a separate directory for each role. The lifecycle paths below assume example
+roots `D:\LoKi-HybridRemote` and `D:\LoKi-HybridClient`; adjust them to your folders.
 
 All roles install the same Git, Node, curl, ripgrep, VS Code, Kilo and LM Studio
 toolchain. Each installation has its own identity, managed profile, projects,
@@ -32,7 +38,7 @@ to make room. An enabled LM Link also blocks Local model startup and Configure.
 Keep LM Link disabled while provisioning and running the local host acceptance:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot D:\LoKi-HybridRemote -ModelMode Dual -ModelAction Configure -IndexingMode Off -UseRecommendedModelsBasedOnGPU -SilentMode -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -ModelAction Configure -IndexingMode Off -UseRecommendedModelsBasedOnGPU -SilentMode -RunAcceptanceTest
 ```
 
 Complete LM Studio first-run setup and LM Link account/device pairing yourself.
@@ -59,7 +65,7 @@ transfer method. LM Link model sharing does not transfer LoKiEnte project files 
 this manifest. Use the exact device identifier recorded in the manifest:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot D:\LoKi-HybridClient -ModelAction Configure -RemoteDeviceIdentifier 'device-identifier-from-host-manifest' -RemoteManifestPath C:\Transfers\hybrid-host.json -IndexingMode Off -SilentMode -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier 'device-identifier-from-host-manifest' -RemoteManifestPath C:\Transfers\hybrid-host.json -IndexingMode Off -SilentMode -RunAcceptanceTest
 ```
 
 The client uses the manifest's already verified host model choices. It does not

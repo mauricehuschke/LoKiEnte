@@ -2,6 +2,21 @@
 
 [Deutsch](VALIDATION.de.md)
 
+## Current-directory provisioning - package 2026.11.30.3
+
+All three standalone installers and `Provision-Run.ps1` now default to the current
+PowerShell working directory. The paired root READMEs contain a mode table and
+complete provisioning commands, explicitly using `-InstallRoot (Get-Location).Path`.
+Usage guides and target test commands use the same destination convention; separate
+installation directories and exclusive operation still apply.
+
+`Test-InstallerModes.ps1` runs the actual initialization of every generated installer
+under Windows PowerShell 5.1 and PowerShell 7 with different script/working directories,
+a working path containing spaces and special characters, and an explicit override.
+It also checks fixed roles, syntax, embedded source bytes and checksums. Entry-script
+tests cover the helper's current-directory default and preserved explicit targets.
+These checks do not install tools or replace two-PC/GPU/Kilo target acceptance.
+
 ## Operating-mode completion - package 2026.11.30.2
 
 The client now activates its paired LM Link for Configure/start/explicit acceptance,

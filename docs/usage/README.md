@@ -24,21 +24,22 @@ package; the GitHub source ZIP and a repository clone are not required.
 3. Copy **one** of the commands below, then review and confirm the installation
    directory and proposed model selection.
 
-Without `-InstallRoot`, the installer uses **the folder containing the PS1** for
-its managed environment. The download folder therefore becomes the installation
-folder; use a dedicated, permanent directory. Base applications and LM Studio's
-model files retain their own locations.
+All three installers default to **the current PowerShell working directory** for
+their managed environment. The commands explicitly select it with
+`-InstallRoot (Get-Location).Path`; open the desired permanent installation folder
+before running them. Base applications and LM Studio's model files retain their
+own locations.
 
 The current filename is `Provision-LoKiEnte.ps1`. If you previously used
 `Provision-ShadowLocalAI.ps1`, replace that filename in your command. The new PS1
-can update an existing installation in the same folder. If you keep the download
-elsewhere, append `-InstallRoot "D:\LoKi"` to the command, replacing `D:\LoKi` with
-your actual existing installation path.
+can update an existing installation. Open its actual directory first. If the PS1
+is stored elsewhere, use its full path after `-File`; keep
+`-InstallRoot (Get-Location).Path` to provision into the current directory.
 
 #### Recommended starting point: Dual model pool
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual
 ```
 
 Uses the role-based coding/review model pool and local router. Hardware checks
@@ -49,7 +50,7 @@ models perform inference simultaneously.
 #### Dual pool with an additional Fast model
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel
 ```
 
 Also offers a small model for the optional read-oriented Fast role. This is
@@ -59,7 +60,7 @@ The name does not guarantee a measured speed improvement.
 #### Dual pool with Fast model and partial GPU offload
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
 ```
 
 This is the combination used with the previous installer filename. It also allows
@@ -70,7 +71,7 @@ become usable, but responses can be much slower; hardware checks still apply.
 #### Simpler alternative: one coding model
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
 ```
 
 Uses one coding model instead of the role-based model pool. Choose this for a
@@ -90,7 +91,7 @@ For an automated download with checksum verification, use the following section.
 Requires package **2026.11.27.6 or later**.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 - `-UseRecommendedModelsBasedOnGPU` selects current GPU/RAM recommendations for
@@ -139,13 +140,13 @@ Use your usual coding-model options and add one of these flags:
 
 ```powershell
 # Default: keep memory available for coding and review
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
 
 # Prepare indexing, ask at each desktop launch
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
 
 # Start indexing automatically for projects you have enabled in Kilo
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
 ```
 
 After changing modes, fully close all LoKiEnte VS Code windows and reopen the
@@ -172,15 +173,15 @@ File search, subagents, reviews and tests remain available without indexing.
 
 ### PowerShell (recommended, with checksum verification)
 
-Open Windows PowerShell in a writable download directory and paste the entire
+Open Windows PowerShell in the desired writable installation directory and paste the entire
 block. It resolves the latest published release once, downloads both files from
 that same version, overwrites any files with the same names in the current
-directory, verifies SHA-256, and starts provisioning. Change `InstallRoot` if needed.
+directory, verifies SHA-256, and provisions into that current directory. Open the
+desired permanent installation directory before running the block.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $installRoot = "$env:LOCALAPPDATA\LoKiEnte"
     $release = Invoke-RestMethod 'https://api.github.com/repos/mauricehuschke/LoKiEnte/releases/latest'
     $base = "https://github.com/mauricehuschke/LoKiEnte/releases/download/$($release.tag_name)"
     Invoke-WebRequest "$base/Provision-LoKiEnte.ps1" -OutFile .\Provision-LoKiEnte.ps1 -UseBasicParsing
@@ -189,20 +190,20 @@ directory, verifies SHA-256, and starts provisioning. Change `InstallRoot` if ne
     if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash -ne $expected) {
         throw 'Installer checksum verification failed. Do not run this download.'
     }
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot $installRoot
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 }
 ```
 
 ### Command Prompt (CMD, using Windows curl)
 
 ```bat
-curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%LOCALAPPDATA%\LoKiEnte"
+curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%CD%"
 ```
 
 ### GNU wget (if installed, run from CMD)
 
 ```bat
-wget.exe -O Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%LOCALAPPDATA%\LoKiEnte"
+wget.exe -O Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%CD%"
 ```
 
 Use `wget.exe` for GNU wget: `wget` in Windows PowerShell 5.1 is an alias for
@@ -486,24 +487,17 @@ pwsh -NoProfile -File D:\LoKi\app\Test-Toolchain.ps1 -InstallRoot D:\LoKi
 ## Update: replace the installer and provision again
 
 Stop active LoKiEnte tasks and close its VS Code windows. Re-run the PowerShell
-block above from the directory containing your downloaded installer: it fetches
+block above from your exact existing installation directory: it fetches
 the latest release and **overwrites `Provision-LoKiEnte.ps1` and its checksum**.
-Set `$installRoot` to the **exact existing installation directory** before running
-it. For example, replace its assignment with:
-
-```powershell
-$installRoot = 'D:\LoKi'
-```
-
-For the default installation, keep `$env:LOCALAPPDATA\LoKiEnte`. The download
-directory and installation directory do not have to be the same. Downloading alone
-does not update an installation; running provisioning again does.
+The explicit `-InstallRoot (Get-Location).Path` keeps the update in the current
+directory. Downloading alone does not update an installation; running provisioning
+again does.
 
 For example, this CMD command replaces the downloaded installer and updates an
-existing installation at `D:\LoKi` (use the PowerShell block for checksum verification):
+existing installation in the current directory (use the PowerShell block for checksum verification):
 
 ```bat
-curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi"
+curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%CD%"
 ```
 
 No uninstall or `-UpdateManaged` switch is required. Provisioning updates managed
@@ -519,10 +513,10 @@ The latest link always follows the latest published release. A new commit on
 
 ### Choose how development tools update
 
-Set `-UpdatePolicy` once on the normal provisioning command. For example, run this from the installer folder for an existing installation at `D:\LoKi`:
+Set `-UpdatePolicy` once on the normal provisioning command. Run this from the existing installation directory:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi" -UpdatePolicy lts
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -UpdatePolicy lts
 ```
 
 | Policy | Target on installation and every subsequent provisioning run |
@@ -551,7 +545,7 @@ over defaults when the parameter was not supplied explicitly.
 
 | Parameter | Default / allowed values | Effect |
 |---|---|---|
-| `-InstallRoot` | Directory of the launched PS1; nonempty | Installation root. Use the same directory for updates. Base programs and LM Studio models retain their own storage locations. |
+| `-InstallRoot` | Current PowerShell working directory; nonempty | Installation root. Use the same directory for updates. Base programs and LM Studio models retain their own storage locations. |
 | `-AuditOnly` | Switch | Inspect prerequisites without installing package files or loading models. Existing CLI tools may initialize caches/services; public metadata is queried online. |
 | `-ModelMode` | `Dual`; `Dual`, `Single` | Dual uses a role-based model pool and local router; it does not mean two coding models are loaded simultaneously. Single uses one coding model, currently without semantic indexing. |
 | `-IndexingMode` | `Off`; `Off`, `OnDemand`, `Automatic` | Indexing start policy. If omitted, a Dual-mode menu defaults to Off, including updates. Only Off is supported in Single mode. |
@@ -585,7 +579,7 @@ Dependency upgrades follow the saved `UpdatePolicy`.
 For multiple project paths, invoke directly from PowerShell to preserve the array:
 
 ```powershell
-& .\Provision-LoKiEnte.ps1 -InstallRoot 'D:\LoKi' -ProjectPath @('D:\Projects\AppA', 'D:\Projects\AppB')
+& .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ProjectPath @('D:\Projects\AppA', 'D:\Projects\AppB')
 ```
 
 If execution policy is restricted, first open a new shell with

@@ -149,8 +149,10 @@ legacy shortcuts for the same installation; `-NoShortcut` skips that step.
 Historical identifiers (`loki_*`, `LOKI_*`, `shadow-*`), `LOKI-STATUS.md` and
 installation markers preserve compatibility. Do not rename them without a tested
 migration. Existing installation directories are not renamed. The optional
-`Provision-Run.ps1` and `Project-Run.ps1` helpers retain the legacy default `D:\LoKi`;
-use `-InstallRoot` for a different destination. Release users do not need these helpers.
+`Provision-Run.ps1` helper provisions into the current working directory, like all
+three standalone installers. The `Project-Run.ps1` launch helper retains the legacy
+default `D:\LoKi`; use `-InstallRoot` to launch another installation. Release users
+do not need these helpers.
 
 The default name of the optional token environment variable is `LOKIENTE_LM_API_KEY`,
 not a credential value. Updates retain a saved variable name unless explicitly

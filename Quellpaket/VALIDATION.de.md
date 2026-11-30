@@ -2,6 +2,22 @@
 
 [English](VALIDATION.md)
 
+## Provisionierung im aktuellen Verzeichnis - Paket 2026.11.30.3
+
+Alle drei eigenständigen Installer und `Provision-Run.ps1` verwenden standardmäßig
+das aktuelle PowerShell-Arbeitsverzeichnis. Beide Haupt-READMEs enthalten eine
+Betriebsartentabelle und vollständige Provisionierungsbefehle mit ausdrücklichem
+`-InstallRoot (Get-Location).Path`. Nutzungsanleitungen und Zieltestbefehle verwenden
+dasselbe Zielprinzip; getrennte Installationsordner und exklusiver Betrieb gelten weiterhin.
+
+`Test-InstallerModes.ps1` führt die tatsächliche Initialisierung jedes erzeugten
+Installers unter Windows PowerShell 5.1 und PowerShell 7 aus: Skript und Arbeitsordner
+liegen getrennt, der Arbeitsordner enthält Leer- und Sonderzeichen, ein ausdrücklich
+gesetztes Ziel bleibt erhalten. Die Suite prüft außerdem feste Rollen, Syntax,
+eingebettete Quelldateien und Prüfsummen. Die Einstiegsskripttests prüfen den
+Arbeitsverzeichnisstandard des Helfers und ausdrücklich gesetzte Ziele.
+Diese Prüfungen installieren keine Werkzeuge und ersetzen keine Zwei-PC-/GPU-/Kilo-Abnahme.
+
 ## Abschluss der Betriebsartenimplementierung - Paket 2026.11.30.2
 
 Der Client aktiviert sein gekoppeltes LM Link bei Configure/Start/ausdrücklicher

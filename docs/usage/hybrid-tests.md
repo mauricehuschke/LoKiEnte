@@ -5,7 +5,7 @@
 Test the GPU machine independently before testing both machines together. Example
 GPU roots: `D:\LoKi` and `D:\LoKi-HybridRemote`; development root: `D:\LoKi-HybridClient`.
 Reuse existing installations and retained model files; do not delete user data.
-Use installers/checksums from the same `2026.11.30.2` build. No Docker/Hyper-V is needed.
+Use installers/checksums from the same `2026.11.30.3` build. No Docker/Hyper-V is needed.
 
 | Step | Machine / action | Expected result |
 | --- | --- | --- |
@@ -32,14 +32,17 @@ step before treating later positive steps as passed.
 
 ## Initial positive provisioning commands
 
-Run from the installer directory on the corresponding machine. SilentMode confirms
+Before each provisioning command, open PowerShell in the desired installation
+directory for that role on the corresponding machine and place its installer there.
+The commands explicitly target the current directory. The lifecycle commands use
+the example roots above; adjust those paths to your chosen folders. SilentMode confirms
 installation startup. Workspace Trust, account pairing and the actual visible Kilo
 response still require your decision/observation; missing evidence is not a pass.
 
 GPU, step 02:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 Step 03:
@@ -51,7 +54,7 @@ pwsh -NoProfile -File D:\LoKi\app\Stop-LoKiEnte.ps1
 GPU, step 04:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot D:\LoKi-HybridRemote -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 Step 05 after closing acceptance:
@@ -65,7 +68,7 @@ Transfer `D:\LoKi-HybridRemote\hybrid-host.json` to the client. Client, step 07:
 ```powershell
 $manifestPath = 'C:\Transfers\hybrid-host.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot D:\LoKi-HybridClient -ModelAction Configure -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 Ordered stop/switch, step 09:
@@ -81,7 +84,7 @@ pwsh -NoProfile -File D:\LoKi\app\Start-LocalAI.ps1
 Step 13 on the stopped client, initially without fresh runtime acceptance:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot D:\LoKi-HybridClient -ModelAction Keep -IndexingMode Off -UpdatePolicy lts -SilentMode -SkipAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Keep -IndexingMode Off -UpdatePolicy lts -SilentMode -SkipAcceptanceTest
 ```
 
 Then repeat step 07. For step 14 use the same Configure command with

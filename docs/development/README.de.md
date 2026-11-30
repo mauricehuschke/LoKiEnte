@@ -158,9 +158,10 @@ Verknüpfungen derselben Installation; `-NoShortcut` überspringt diesen Schritt
 Historische Kennungen (`loki_*`, `LOKI_*`, `shadow-*`), `LOKI-STATUS.md` und
 Installationsmarker erhalten die Kompatibilität. Benenne sie nicht ohne getestete
 Migration um. Bestehende Installationsordner werden nicht umbenannt. Die optionalen
-Helfer `Provision-Run.ps1` und `Project-Run.ps1` behalten das bisherige Standardziel
-`D:\LoKi`; für andere Ziele ist `-InstallRoot` anzugeben. Release-Anwender benötigen
-diese Helfer nicht.
+Provisionierungshelfer `Provision-Run.ps1` verwendet wie alle drei eigenständigen
+Installer das aktuelle Arbeitsverzeichnis. Der Starthelfer `Project-Run.ps1` behält
+das bisherige Standardziel `D:\LoKi`; zum Start einer anderen Installation ist
+`-InstallRoot` anzugeben. Release-Anwender benötigen diese Helfer nicht.
 
 Der Standardname der optionalen Token-Umgebungsvariable lautet `LOKIENTE_LM_API_KEY`;
 er ist kein Zugangswert. Updates erhalten den gespeicherten Variablennamen, sofern

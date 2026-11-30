@@ -6,7 +6,7 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.11.30.2 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.11.30.3 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 ## Erstinstallation und erneute Provisionierung
 
@@ -95,7 +95,7 @@ fehlgeschlagene Prüfungen werden niemals als bestanden ausgegeben.
 ### Automatische Empfehlungen und erste Bestätigung
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 - `-UseRecommendedModelsBasedOnGPU` wählt für alle angeforderten Rollen aktuelle
@@ -310,13 +310,13 @@ Ergänze deine üblichen Modelloptionen um eine dieser Startarten:
 
 ```powershell
 # Standard: Speicher für Coding und Review freihalten
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
 
 # Indizierung vorbereiten, bei jedem Desktopstart nachfragen
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
 
 # Indizierung für in Kilo freigegebene Projekte automatisch starten
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
 ```
 
 Nach einem Moduswechsel alle LoKiEnte-VS-Code-Fenster vollständig schließen und
@@ -455,12 +455,12 @@ Lade die aktualisierte `Provision-LoKiEnte.ps1` auf den Windows-PC. Die einzelne
 ### Erweitertes Audit ohne Provisionierung
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -AuditOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -AuditOnly
 ```
 
 Dieser Modus benötigt kein installiertes PowerShell 7. Er prüft die Integrität des eingebetteten Pakets und führt das Audit direkt im Speicher unter Windows PowerShell 5.1 oder neuer aus. Er installiert nichts, schreibt keine Paketdateien und fordert weder Modellladen/-entladen noch einen API-Serverstart oder eine Inferenz an.
 
-Ohne `-InstallRoot` prüft das Audit den Ordner der PS1-Datei. Es fragt weder nach
+Ohne `-InstallRoot` prüft das Audit das aktuelle PowerShell-Arbeitsverzeichnis. Es fragt weder nach
 einer Verzeichnisauswahl noch nach `y`. Eine vorhandene ältere Einrichtung unter
 `%LOCALAPPDATA%\ShadowLocalAI` wird als Hinweis gemeldet, aber nicht automatisch
 stattdessen geprüft. Für diese Einrichtung ausdrücklich
@@ -508,7 +508,7 @@ Die Ausgabe ist JSON, Schema 2, mit `checks`, `summary`, `status` und `exitCode`
 Optional den Bericht selbst speichern:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -AuditOnly > .\ShadowLocalAI-Audit.json
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -AuditOnly > .\ShadowLocalAI-Audit.json
 $LASTEXITCODE
 ```
 
@@ -517,15 +517,16 @@ Die Dateiumleitung schreibt den Bericht ausdrücklich auf deinen Wunsch, nicht d
 ### Installation
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 ```
 
 `ExecutionPolicy Bypass` gilt nur für den gestarteten Prozess. Das Paket ändert keine globale Ausführungsrichtlinie und umgeht keine durch Gruppenrichtlinien erzwungene Vorgabe.
 
 ### Zielverzeichnis und Bestätigung
 
-Standard ist **der Ordner, in dem die PS1-Datei liegt**, nicht das Arbeitsverzeichnis
-des Terminals. Mit `-InstallRoot "D:\LocalAI"` lässt sich ein anderes Ziel wählen.
+Standard aller drei Installer ist **das aktuelle PowerShell-Arbeitsverzeichnis**,
+auch wenn die PS1 woanders liegt. Die Befehle wählen es ausdrücklich mit
+`-InstallRoot (Get-Location).Path`. Öffne vorher den gewünschten Installationsordner.
 Liegt unter `%LOCALAPPDATA%\ShadowLocalAI` bereits ein Verzeichnis, bietet der Lauf:
 
 1. das gewählte Ziel verwenden (vorhandene Einrichtung weiterverwenden oder neu einrichten);
@@ -577,7 +578,7 @@ Der Desktop-Shortcut wird dabei neu erstellt, sofern nicht `-NoShortcut` gesetzt
 Optional kannst du gleich ein vorhandenes Repository registrieren:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ProjectPath "C:\Dev\MeinProjekt"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ProjectPath "C:\Dev\MeinProjekt"
 ```
 
 ### Modellauswahl und Downloads
@@ -638,7 +639,7 @@ Wenn ein Modell mit vollständiger GPU-Auslagerung nicht passt, kann für den
 Modellpool ausdrücklich `-AllowPartialGpuOffload` aktiviert werden:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
 ```
 
 Dann prüft das Setup pro Modell GPU-Offload `max`, `0.8` und `0.6`, jeweils
@@ -659,7 +660,7 @@ Schalter wird nur `max` verwendet.
 Der Schalter ist nur für `-ModelMode Dual` gültig.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel
 ```
 
 `Dual` bezeichnet die Basis aus Coding- und Review-Modell. Der zusätzliche Schalter
@@ -669,7 +670,7 @@ keinen gemessenen Geschwindigkeitsvorteil.
 Für den bisherigen Einmodellbetrieb:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
 ```
 
 ### VS Code mit deinem Projekt starten
@@ -721,7 +722,7 @@ Einmal registrierte Projekte bleiben im Arbeitsbereichsindex erhalten.
 | Rollen und Workflows | Feste lokale Modellzuordnung pro Rolle; Hauptagent, Spezialisten, Gegenprüfung und Komprimierung bleiben lokal. Rechte und Schleifengrenzen sind vorkonfiguriert. |
 | Projektanbindung | Externe `.code-workspace`-Datei, Auftragsdatei und Prüfdefinitionen. Die Einrichtung schreibt nicht in dein Repository. |
 
-Standardverzeichnis: Ordner der `Provision-LoKiEnte.ps1`; alternativ das beim Start gewählte Stammverzeichnis oder `-InstallRoot`.
+Standardverzeichnis aller drei Installer: aktuelles PowerShell-Arbeitsverzeichnis; ein anderes Ziel kann ausdrücklich mit `-InstallRoot` gewählt werden.
 
 Die Bereitstellung deckt die geprüften Kilo-Grundwerkzeuge ab, nicht pauschal
 alle Build-Abhängigkeiten oder Sprachserver beliebiger Projekte. Installiere
@@ -817,14 +818,14 @@ bereits geöffneten Fenster bis dahin bestehen bleiben.
 Der vorherige Einmodellweg bleibt verfügbar, etwa:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single -PreferredModel GptOss20B
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single -PreferredModel GptOss20B
 ```
 
 Ein vorhandenes eigenes Einzelmodell lässt sich weiterhin über den exakten
 `path` aus `lms ls --json` wählen:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single -ModelKey "EXAKTER-PFAD-AUS-LMS-LS" -SkipModelDownload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single -ModelKey "EXAKTER-PFAD-AUS-LMS-LS" -SkipModelDownload
 ```
 
 ### Qualität und Wechselkosten
@@ -1034,7 +1035,7 @@ werden im Bericht genannt.
 Gib `-UpdatePolicy` einmal beim normalen Provisionieren an. Für eine vorhandene Installation unter `D:\LoKi` lautet der Befehl im Ordner des Installers:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi" -UpdatePolicy lts
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -UpdatePolicy lts
 ```
 
 | Richtlinie | Ziel bei Installation und erneuter Provisionierung |

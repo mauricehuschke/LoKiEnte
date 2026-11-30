@@ -91,6 +91,50 @@ guides are available; third-party programs follow their own locale.
 <a id="command-prompt-cmd-using-windows-curl"></a>
 <a id="gnu-wget-if-installed-run-from-cmd"></a>
 
+### Three operating modes: provisioning commands
+
+| Mode | Installer | Machine |
+| --- | --- | --- |
+| Local | [Provision-LoKiEnte.ps1](Provision-LoKiEnte.ps1) | Development and models on one PC |
+| HybridRemote | [Provision-LoKiEnte-HybridRemote.ps1](Provision-LoKiEnte-HybridRemote.ps1) | GPU host, for example the Shadow PC |
+| HybridClient | [Provision-LoKiEnte-HybridClient.ps1](Provision-LoKiEnte-HybridClient.ps1) | Development PC connected to the host through LM Link |
+
+These files belong to this branch; hybrid target acceptance is still required
+before release. Use the matching `.sha256` file for each installer.
+Open PowerShell **in the desired installation directory** and place the chosen
+installer there. Every command below explicitly installs into the current working
+directory using `-InstallRoot (Get-Location).Path`. This is also the default for
+all three installers when the option is omitted, even if the PS1 is stored elsewhere.
+For updates, open the existing installation directory. Use separate directories
+for Local and HybridRemote on the GPU PC; **only one may run at a time**.
+
+Local:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+HybridRemote, on the GPU host with LM Link initially disabled:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+Then close the host's acceptance window, start **LoKiEnte HybridRemote**, pair
+LM Link and transfer the exported `hybrid-host.json` to the development PC.
+HybridClient, in its installation directory on that PC:
+
+```powershell
+$manifestPath = 'C:\Transfers\hybrid-host.json' # Location of the transferred host manifest
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+The client uses the host's verified models. Account pairing, Workspace Trust and
+the visible Kilo response still require your input/observation.
+[Setup, stopping and switching modes](docs/usage/hybrid-modes.md) ·
+[Ordered target tests](docs/usage/hybrid-tests.md).
+
 ### Quick install: latest release
 
 <p>
@@ -111,13 +155,13 @@ guides are available; third-party programs follow their own locale.
     $expected = ((Get-Content .\Provision-LoKiEnte.ps1.sha256 -Raw).Trim() -split '\s+')[0]
     $actual = (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash
     if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ne $expected) { throw 'Installer checksum verification failed.' }
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 }
 ```
 
 The installer embeds the package; no repository clone or separate source ZIP is
-needed. Without `-InstallRoot`, **the PS1's folder becomes the installation
-directory**. For updates, select your exact existing directory. Base applications
+needed. The command explicitly uses **the current working directory** as the
+installation directory, including with older releases. For updates, open your exact existing directory. Base applications
 and LM Studio model files retain their own locations.
 
 Confirm the displayed directory with `y`, review the proposed models and finish
@@ -251,10 +295,10 @@ inference proof. [Detailed diagnostics](docs/usage/README.md#desktop-projects-an
 ## Update: replace the installer and provision again
 
 Stop active tasks, close LoKiEnte VS Code windows, download and verify the current
-installer, and run it with your **exact existing installation directory**:
+installer, open PowerShell in your **exact existing installation directory** and run:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot 'D:\LoKi'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 ```
 
 Enter keeps a matching existing model setup; `-ModelAction Configure` selects and

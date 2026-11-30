@@ -8,9 +8,15 @@ Die Hybridvarianten benötigen vor einer Veröffentlichung die Abnahme auf beide
 
 | Installer | Aufgabe | Standardverzeichnis |
 | --- | --- | --- |
-| `Provision-LoKiEnte.ps1` | Lokale Entwicklung und Inferenz | Wie bisher das Verzeichnis des Installers |
-| `Provision-LoKiEnte-HybridRemote.ps1` | GPU-PC stellt Modelle über LM Link bereit | `%SystemDrive%\LoKi-HybridRemote` |
-| `Provision-LoKiEnte-HybridClient.ps1` | Entwicklungs-PC nutzt die gebundene Remote-GPU | `%SystemDrive%\LoKi-HybridClient` |
+| `Provision-LoKiEnte.ps1` | Lokale Entwicklung und Inferenz | Aktuelles PowerShell-Arbeitsverzeichnis |
+| `Provision-LoKiEnte-HybridRemote.ps1` | GPU-PC stellt Modelle über LM Link bereit | Aktuelles PowerShell-Arbeitsverzeichnis |
+| `Provision-LoKiEnte-HybridClient.ps1` | Entwicklungs-PC nutzt die gebundene Remote-GPU | Aktuelles PowerShell-Arbeitsverzeichnis |
+
+Öffne PowerShell vor jedem Befehl im gewünschten Installationsverzeichnis. Die
+Beispiele verwenden ausdrücklich `-InstallRoot (Get-Location).Path`. Das gilt auch,
+wenn der Installer woanders liegt; gib dann hinter `-File` seinen vollständigen Pfad
+an. Verwende je Rolle einen eigenen Ordner. Die Start-/Stoppbefehle unten nehmen
+beispielhaft `D:\LoKi-HybridRemote` und `D:\LoKi-HybridClient` an; passe sie an deine Ordner an.
 
 Alle Rollen installieren dieselbe Toolkette aus Git, Node, curl, ripgrep, VS Code,
 Kilo und LM Studio. Jede Installation besitzt eine eigene Identität, verwaltete
@@ -34,7 +40,7 @@ verhindert außerdem lokalen Modellstart und Configure.
 LM Link bleibt während Provisionierung und lokaler Host-Abnahme deaktiviert:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot D:\LoKi-HybridRemote -ModelMode Dual -ModelAction Configure -IndexingMode Off -UseRecommendedModelsBasedOnGPU -SilentMode -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -ModelAction Configure -IndexingMode Off -UseRecommendedModelsBasedOnGPU -SilentMode -RunAcceptanceTest
 ```
 
 Ersteinrichtung von LM Studio und Konto-/Gerätekopplung für LM Link führst du selbst
@@ -64,7 +70,7 @@ LoKiEnte-Projektdateien noch dieses Manifest. Verwende die genaue Gerätekennung
 aus dem Manifest:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot D:\LoKi-HybridClient -ModelAction Configure -RemoteDeviceIdentifier 'Geraetekennung-aus-dem-Hostmanifest' -RemoteManifestPath C:\Transfers\hybrid-host.json -IndexingMode Off -SilentMode -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier 'Geraetekennung-aus-dem-Hostmanifest' -RemoteManifestPath C:\Transfers\hybrid-host.json -IndexingMode Off -SilentMode -RunAcceptanceTest
 ```
 
 Der Client übernimmt die bereits geprüfte Modellauswahl des Hosts. Er benötigt

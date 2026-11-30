@@ -6,7 +6,7 @@ Diese Reihenfolge prüft zuerst den GPU-PC allein und erst danach das Zusammensp
 GPU-PC: `D:\LoKi` und `D:\LoKi-HybridRemote`. Entwicklungs-PC: `D:\LoKi-HybridClient`.
 Die Pfade sind Beispiele; eine bestehende Local-Installation wird weiterverwendet.
 Keine Modellverzeichnisse oder Benutzerdaten löschen. Kein Docker/Hyper-V nötig.
-Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.2` stammen.
+Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.3` stammen.
 
 ## Reihenfolge und Soll-Ergebnisse
 
@@ -36,7 +36,10 @@ diesen Schritt reparieren, bevor spätere Positivschritte als bestanden gelten.
 
 ## Befehle für die positiven Erstinstallationen
 
-Auf dem jeweiligen Rechner im Ordner mit den Installerdateien ausführen.
+Öffne PowerShell vor jedem Provisionierungsbefehl im gewünschten Installationsordner
+der jeweiligen Rolle auf dem entsprechenden Rechner und lege den Installer dort ab.
+Die Befehle wählen ausdrücklich das aktuelle Verzeichnis. Die Start-/Stoppbefehle
+verwenden die oben genannten Beispielpfade; passe sie an deine Ordner an.
 `-SilentMode` bestätigt den Installationsstart; Workspace Trust, LM-Link-Anmeldung
 und die tatsächliche sichtbare Kilo-Abschlussantwort bleiben deine Entscheidungen
 bzw. Beobachtungen. Eine fehlende Beobachtung ist keine bestandene Abnahme.
@@ -44,7 +47,7 @@ bzw. Beobachtungen. Eine fehlende Beobachtung ist keine bestandene Abnahme.
 GPU-PC, Schritt 02:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 Schritt 03:
@@ -56,7 +59,7 @@ pwsh -NoProfile -File D:\LoKi\app\Stop-LoKiEnte.ps1
 GPU-PC, Schritt 04:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot D:\LoKi-HybridRemote -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 Schritt 05, nach Schließen des Abnahmefensters:
@@ -71,7 +74,7 @@ Client, Schritt 07, hier mit `C:\Transfers\hybrid-host.json`:
 ```powershell
 $manifestPath = 'C:\Transfers\hybrid-host.json'
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot D:\LoKi-HybridClient -ModelAction Configure -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 Normaler Stopp und Wechsel, Schritt 09:
@@ -87,7 +90,7 @@ pwsh -NoProfile -File D:\LoKi\app\Start-LocalAI.ps1
 Schritt 13 auf dem gestoppten Client, zunächst ohne neue Laufzeitabnahme:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot D:\LoKi-HybridClient -ModelAction Keep -IndexingMode Off -UpdatePolicy lts -SilentMode -SkipAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Keep -IndexingMode Off -UpdatePolicy lts -SilentMode -SkipAcceptanceTest
 ```
 
 Danach Schritt 07 wiederholen. Für Schritt 14 denselben Configure-Befehl mit
