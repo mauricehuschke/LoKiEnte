@@ -6,7 +6,9 @@ The sample app already has a homepage, five tests and a working `GET /api/summar
 
 ## Try the change yourself
 
-Download the [starting revision as a ZIP](../support-api-head-starter.zip), extract it and follow its README to make the first Git commit. Run `node --test`. Open the API in the managed LoKiEnte session and enter this request in Kilo’s **shadow-chat**. The source in this repository already contains the verified reference change.
+1. Extract the [starting revision](../support-api-head-starter.zip) into its own folder. Use Node.js 22 or newer.
+2. In the extracted project, run the Git commands in its README. Run `node --test` and check that the five baseline tests pass.
+3. Select that folder in the LoKiEnte desktop launcher and enter the following request in Kilo’s **shadow-chat**. The source alongside this guide contains the completed reference implementation.
 
 > Extend the existing Node.js server with HEAD /api/summary. Return the same status, Content-Type and byte Content-Length as GET, with an empty body. Preserve GET's JSON contract and /health. Only the summary route should advertise GET, HEAD. Extract the shared response into src/summary-response.cjs. Add loopback HTTP integration tests, run the existing suite and request independent security and integration reviews. No new dependencies or external network calls.
 

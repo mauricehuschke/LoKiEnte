@@ -102,30 +102,9 @@ after building and before uploading the asset.
 2. Merge through a pull request and tag the exact reviewed commit. A GitHub release
    version identifies the published snapshot; the internal date-based version
    identifies the embedded package build.
-3. Create a draft GitHub Release. Attach the installer with the stable filename
-   `Provision-LoKiEnte.ps1` and its checksum before publishing:
-
-   ```powershell
-   $digest = (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash.ToLowerInvariant()
-   "$digest  Provision-LoKiEnte.ps1" | Set-Content .\Provision-LoKiEnte.ps1.sha256 -Encoding ascii
-   ```
-
-4. Every release description must include a changelog and these permanent links,
-   even when GitHub already shows the assets below. Keep the latest Windows
-   download and provisioning-guide buttons in the installation section of both
-   user READMEs, after the project introduction and security overview. Preserve
-   the existing quick-install anchors. Detailed setup variants, parameters and
-   troubleshooting belong in [the usage reference](../usage/README.md).
-
-   - [Always download the latest Windows installer](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   - [Latest installer SHA-256](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)
-   - [Install or update](https://github.com/mauricehuschke/LoKiEnte/blob/main/README.md#quick-install-latest-release)
-
-   Explain upgrade steps and changed defaults, record the validation performed,
-   and distinguish synthetic regression checks from target-machine acceptance.
-5. Verify both uploaded assets, publish the release, and check the anonymous
-   latest-release download and checksum. Release immutability locks the tag and
-   assets after publication; publish a new version to change them.
+3. After target acceptance, attach all three built installers to the draft release, each with its build-generated `.sha256` file. Keep the filenames `Provision-LoKiEnte.ps1`, `Provision-LoKiEnte-HybridRemote.ps1` and `Provision-LoKiEnte-HybridClient.ps1`.
+4. Document changes, upgrade steps and test results in the release notes. Link the three installers, their checksums and the [installation paths](https://github.com/mauricehuschke/LoKiEnte/blob/main/README.md#three-operating-modes-provisioning-commands). Both project READMEs display the three download buttons directly below the main heading.
+5. Compare the hashes of all three uploaded installers with their corresponding checksums before publication. After publishing, verify anonymous access to all six files via `releases/latest/download/`. An immutable release requires a new version for subsequent changes.
 
 Keep release-specific details in release notes and package metadata. Keep the
 main README pointed at `releases/latest`; its download URLs must not require

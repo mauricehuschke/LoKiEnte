@@ -1,43 +1,28 @@
 # Installation, Konfiguration und Fehlersuche
 
-[Local, HybridRemote und HybridClient](hybrid-modes.de.md) beschreibt die getrennten
-Installer, Gerätebindung und exklusive Startprüfung dieses Branches.
-
 [English](README.md) · [Projektübersicht](../../README.de.md)
 
-Diese Referenz enthält die ausführlichen Einrichtungsvarianten, Befehle und
-Diagnoseabläufe. Für die erste Installation beginne mit der Projektübersicht.
+Für die Ersteinrichtung wähle in der [Projektanleitung](../../README.de.md#drei-betriebsmodi-provisionierungsbefehle) deinen Betriebsmodus. Die [Hybridanleitung](hybrid-modes.de.md) führt vom Start des Hosts bis zur Abnahme des Clients.
 
-## Schnellinstallation: aktuelles Release
+**Direkt zu** [Modelloptionen](#modelloptionen-für-local) · [Abnahme](#installierte-toolkette-prüfen) · [Updates](#update-installer-ersetzen-und-erneut-provisionieren) · [Parameter](#sämtliche-parameter-des-provisionierungsskripts) · [Fehlersuche](#häufige-fragen)
 
-Lade das [aktuelle Release](https://github.com/mauricehuschke/LoKiEnte/releases/latest)
-oder direkt den [eigenständigen Installer](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1) herunter. Die PS1 enthält das
-vollständige Quellpaket; die GitHub-Quellcode-ZIP und ein Repository-Klon sind nicht nötig.
+## SHA-256
 
-### Installer herunterladen und direkt aus seinem Ordner starten
+Lade das Skript für deine Rolle und die gleichnamige `.sha256`-Datei aus demselben Release oder Branch in einen Ordner. Öffne PowerShell dort und gib auf Nachfrage den Dateinamen des Skripts ein.
 
-1. Lade [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   herunter und speichere sie in dem Ordner, in dem LoKiEnte dauerhaft liegen soll,
-   beispielsweise `D:\LoKiEnte`. Für ein Update verwende deinen bisherigen Installationsordner.
-2. Öffne diesen Ordner im Explorer, tippe `powershell` in die Adresszeile und
-   drücke Enter. Windows PowerShell startet dadurch im Ordner mit der PS1.
-3. Kopiere **einen** der folgenden Befehle. Prüfe und bestätige anschließend
-   den Installationsordner und die vorgeschlagene Modellauswahl.
+```powershell
+$installer = Read-Host 'Installer filename (.ps1)'
+$expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256 -ErrorAction Stop).Hash
+if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ne $expected) { throw 'Installer checksum mismatch' }
+'OK: SHA-256'
+```
 
-Alle drei Installer verwenden standardmäßig **das aktuelle PowerShell-Arbeitsverzeichnis**
-für ihre verwaltete Umgebung. Die Befehle wählen es ausdrücklich mit
-`-InstallRoot (Get-Location).Path`; öffne vor dem Aufruf den gewünschten dauerhaften
-Installationsordner. Die Basisprogramme und die Modelldateien
-von LM Studio behalten ihre eigenen Speicherorte.
+## Modelloptionen für Local
 
-Der aktuelle Dateiname lautet `Provision-LoKiEnte.ps1`. Wenn du bisher
-`Provision-ShadowLocalAI.ps1` verwendet hast, ersetze diesen Namen im Befehl.
-Die neue PS1 kann die bestehende Installation im selben Ordner aktualisieren.
-Öffne dafür zuerst den tatsächlichen bisherigen Installationsordner. Liegt die PS1
-woanders, gib hinter `-File` ihren vollständigen Pfad an; behalte
-`-InstallRoot (Get-Location).Path` für die Provisionierung im aktuellen Ordner bei.
+Die folgenden Beispiele verwenden `Provision-LoKiEnte.ps1` im aktuellen Installationsordner. Wähle einen Befehl entsprechend deinem Modellbedarf.
 
-#### Empfohlener Einstieg: Dual-Modellpool
+### Empfohlener Einstieg: Dual-Modellpool
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual
@@ -48,7 +33,7 @@ Hardwareprüfungen unterstützen die Modellauswahl; teilweises CPU/RAM-Offload i
 bei einer neuen Installation nicht aktiviert. `Dual` ist auch der Standard ohne
 diese Option. Es bedeutet nicht, dass zwei Modelle gleichzeitig Inferenz ausführen.
 
-#### Dual-Pool mit zusätzlichem Fast-Modell
+### Dual-Pool mit zusätzlichem Fast-Modell
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel
@@ -58,7 +43,7 @@ Bietet zusätzlich ein kleines Modell für die optionale, lesende Fast-Rolle an.
 Es ist vom regulären Profil Coder Fast getrennt und benötigt zusätzlichen
 Modellspeicher auf dem Datenträger. Der Name garantiert keinen gemessenen Geschwindigkeitsgewinn.
 
-#### Dual-Pool mit Fast-Modell und teilweisem GPU-Offload
+### Dual-Pool mit Fast-Modell und teilweisem GPU-Offload
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
@@ -70,7 +55,7 @@ nicht passt. Sie kommt bei knappem Grafikspeicher und ausreichend Arbeitsspeiche
 infrage. Größere Modelle können dadurch nutzbar werden, Antworten aber deutlich
 langsamer ausfallen. Die Hardwareprüfungen bleiben aktiv.
 
-#### Einfachere Alternative: ein Coding-Modell
+### Einfachere Alternative: ein Coding-Modell
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
@@ -178,6 +163,8 @@ und Tests bleiben ohne Indizierung verfügbar.
 
 ### PowerShell (empfohlen, mit Prüfsummenprüfung)
 
+Dieser Block lädt den veröffentlichten **Local**-Installer und startet ihn nach der Prüfung.
+
 Öffne Windows PowerShell im gewünschten beschreibbaren Installationsordner und füge den
 gesamten Block ein. Er ermittelt einmal das aktuelle veröffentlichte Release,
 lädt beide Dateien derselben Version herunter, überschreibt gleichnamige Dateien
@@ -225,6 +212,8 @@ ein Projekt. `PROVISIONED_WITH_WARNINGS` bedeutet, dass einzelne
 Funktionen noch geprüft werden müssen.
 
 ## Im Alltag starten
+
+Die Projektwahl öffnet sich mit Local oder HybridClient. Starte für Hybridbetrieb zuerst den Host auf dem GPU-PC.
 
 Öffne die erzeugte Desktopverknüpfung. Im Desktop-Projektdialog wählst du ein bekanntes
 Projekt oder einen weiteren vorhandenen Ordner aus. LoKiEnte bereitet den lokalen
@@ -518,6 +507,8 @@ pwsh -NoProfile -File D:\LoKi\app\Test-Toolchain.ps1 -InstallRoot D:\LoKi
 ```
 
 ## Update: Installer ersetzen und erneut provisionieren
+
+Verwende für Updates den Installer der bereits eingerichteten Rolle. Für HybridRemote und HybridClient gilt der [Updateablauf mit Hostmanifest](hybrid-modes.de.md#updates-und-manifest). Die folgenden Downloadbeispiele gelten für **Local**.
 
 Beende laufende LoKiEnte-Aufträge und schließe dessen VS-Code-Fenster. Führe den
 PowerShell-Block oben erneut im genauen bisherigen Installationsordner aus: Er

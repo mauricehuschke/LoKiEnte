@@ -6,7 +6,7 @@ Diese Reihenfolge prüft zuerst den GPU-PC allein und erst danach das Zusammensp
 GPU-PC: `D:\LoKi` und `D:\LoKi-HybridRemote`. Entwicklungs-PC: `D:\LoKi-HybridClient`.
 Die Pfade sind Beispiele; eine bestehende Local-Installation wird weiterverwendet.
 Keine Modellverzeichnisse oder Benutzerdaten löschen. Kein Docker/Hyper-V nötig.
-Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.4` stammen.
+Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.5` stammen.
 
 ## Reihenfolge und Soll-Ergebnisse
 

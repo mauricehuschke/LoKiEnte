@@ -8,16 +8,15 @@
 
 [English](README.md)
 
-[Lokale und hybride Betriebsarten](docs/usage/hybrid-modes.de.md): getrennte Installer,
-LM-Link-Gerätebindung und eine aktive Installation pro PC (Implementierungsbranch).
+[Installationsweg wählen](#drei-betriebsmodi-provisionierungsbefehle) · [Hybridbetrieb und Moduswechsel](docs/usage/hybrid-modes.de.md)
 
 <p align="center">
   <img src="assets/lokiente-preview.png" width="200" alt="LoKiEnte: eine Ente mit grünem Loki-Helm und goldenen Hörnern">
 </p>
 
-LoKiEnte richtet eine lokale KI-Entwicklungsumgebung unter Windows ein. Du
-arbeitest in **VS Code**, beschreibst **Kilo Code** deine Änderungen und betreibst
-die Modelle über **LM Studio** auf deinem eigenen Rechner.
+Mit LoKiEnte entwickelst du unter Windows in **VS Code** mit **Kilo Code**.
+**LM Studio** führt die Modelle auf deinem Entwicklungs-PC oder über LM Link auf
+einem separaten GPU-Host aus.
 
 Im Mittelpunkt stehen **Codeänderungen, die du nachvollziehen und prüfen kannst**.
 Getrennte Agentenrollen bereiten den Auftrag vor, planen, schreiben Tests,
@@ -39,7 +38,7 @@ begleiten den Lauf; du prüfst den Diff und entscheidest über den Commit.
   Git-Suche, Klonen und die Reparatur verschobener Pfade. Erneutes Provisionieren
   erhält eigene Projekteinstellungen und sichert verwaltete Änderungen.
 
-[Sicherheit](#sicherheit-und-kontrolle) · [Installation](#schnellinstallation-aktuelles-release) ·
+[Sicherheit](#sicherheit-und-kontrolle) · [Installation](#drei-betriebsmodi-provisionierungsbefehle) ·
 [Beispiele](#beispiele) · [Hilfe](#diagnose-und-fehlersuche) ·
 [Ausführliche Referenz](docs/usage/README.de.md)
 
@@ -47,8 +46,7 @@ begleiten den Lauf; du prüfst den Diff und entscheidest über den Commit.
 
 LoKiEnte kombiniert mehrere Schutzmaßnahmen:
 
-- **Lokale Inferenz:** Die verwaltete Konfiguration nutzt LM Studio über lokale
-  Loopback-Endpunkte. API-Tokens werden über Umgebungsvariablen bereitgestellt.
+- **Modellanfragen:** Kilo spricht den Router auf dem Entwicklungs-PC über Loopback an. Im Hybridbetrieb verarbeitet der gekoppelte GPU-Host die Anfragen über LM Link. API-Tokens kommen aus der dafür vorgesehenen Umgebungsvariablen.
 - **Werkzeugberechtigungen:** Kilos Datei- und Netzwerkfreigaben werden mit
   konkreten erlaubten und verbotenen Zugriffen geprüft. Der
   [E.T.-Test](#et-sicherheitsprüfung) bewertet die Zugriffskontrolle getrennt davon,
@@ -79,12 +77,8 @@ eigenen Auftrag bearbeitest.
 
 - **Windows x64** auf einem PC, einer Workstation oder einer geeigneten VM.
   Linux und macOS unterstützt dieser Installer nicht.
-- **Ausreichend RAM, VRAM und Speicherplatz** für die gewählten Modelle.
-  Das Provisioning prüft Ressourcen und bietet passende Profile an. Automatische
-  GPU-Prüfungen richten sich an NVIDIA; andere GPUs und reine CPU-Systeme sind
-  nicht als gleichwertige Konfigurationen validiert.
-- **Internetzugang für Installation und Downloads.** Die Modelle laufen lokal;
-  deine Projektwerkzeuge können weiterhin Netzwerkzugriff benötigen.
+- **Local und HybridRemote** brauchen eine unterstützte NVIDIA-GPU sowie ausreichend RAM, VRAM und Speicherplatz für die ausgewählten Modelle. **HybridClient** braucht eine LM-Link-Verbindung zum Host. Optionale lokale Indizierung nutzt CPU und RAM des Clients.
+- Die Einrichtung benötigt Internet für Werkzeuge und Modelldownloads.
 - Ein reguläres Windows-Konto. **Windows PowerShell 5.1 genügt zum Start**;
   der Installer stellt die benötigten Werkzeuge und PowerShell ab 7.4 bereit.
 - Für eigene Codeaufträge: ein Git-Repository mit mindestens einem Commit,
@@ -104,16 +98,18 @@ Begleitanleitungen liegen daneben; Drittprogramme verwenden ihre eigene Sprache.
 <a id="eingabeaufforderung-cmd-mit-windows-curl"></a>
 <a id="gnu-wget-falls-installiert-in-cmd-ausführen"></a>
 
+<a id="schnellinstallation-aktuelles-release"></a>
+
 ### Drei Betriebsmodi: Provisionierungsbefehle
 
 | Betriebsmodus | Installer | Rechner |
 | --- | --- | --- |
-| Local | [Provision-LoKiEnte.ps1](Provision-LoKiEnte.ps1) | Entwicklung und Modelle auf einem PC |
-| HybridRemote | [Provision-LoKiEnte-HybridRemote.ps1](Provision-LoKiEnte-HybridRemote.ps1) | GPU-Host, beispielsweise der Shadow-PC |
-| HybridClient | [Provision-LoKiEnte-HybridClient.ps1](Provision-LoKiEnte-HybridClient.ps1) | Entwicklungs-PC mit Verbindung zum Host über LM Link |
+| Local | [Provision-LoKiEnte.ps1](Provision-LoKiEnte.ps1) · [SHA-256](Provision-LoKiEnte.ps1.sha256) | Entwicklung und Modelle auf einem PC |
+| HybridRemote | [Provision-LoKiEnte-HybridRemote.ps1](Provision-LoKiEnte-HybridRemote.ps1) · [SHA-256](Provision-LoKiEnte-HybridRemote.ps1.sha256) | GPU-Host, beispielsweise der Shadow-PC |
+| HybridClient | [Provision-LoKiEnte-HybridClient.ps1](Provision-LoKiEnte-HybridClient.ps1) · [SHA-256](Provision-LoKiEnte-HybridClient.ps1.sha256) | Entwicklungs-PC mit Verbindung zum Host über LM Link |
 
-Die Dateien gehören zu diesem Branch; vor dem Release steht die Hybridabnahme auf
-den Zielrechnern noch aus. Verwende die passende `.sha256`-Datei je Installer.
+Die Buttons oben verweisen auf das aktuelle Release. Ein Download ist verfügbar, sobald dieses Release den jeweiligen Installer enthält. Für den Test dieses Branches verwende Skript und Prüfsumme aus derselben Tabellenzeile. Prüfe die heruntergeladene Datei vor dem Start. [Prüfsumme prüfen](docs/usage/README.de.md#sha-256)
+
 Öffne PowerShell **im gewünschten Installationsverzeichnis**. Jeder Befehl verwendet
 `-InstallRoot (Get-Location).Path`; das ist auch ohne diese Option der Standard
 aller drei Installer, selbst wenn die PS1 woanders liegt. Öffne bei Updates den
@@ -187,59 +183,23 @@ erfordern weiterhin deine Eingabe beziehungsweise Beobachtung.
 [Einrichtung, Stoppen und Betriebsmoduswechsel](docs/usage/hybrid-modes.de.md) ·
 [Testreihenfolge auf den Zielrechnern](docs/usage/hybrid-tests.de.md).
 
-### Schnellinstallation: aktuelles Release
-
-1. Lade [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   und die [SHA-256-Datei](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)
-   in einen eigenen dauerhaften Ordner, zum Beispiel `D:\LoKiEnte`.
-2. Öffne den Ordner im Explorer, tippe `powershell` in die Adresszeile und
-   drücke Enter.
-3. Prüfe die Prüfsumme und starte die Einrichtung:
-
-```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    $expected = ((Get-Content .\Provision-LoKiEnte.ps1.sha256 -Raw).Trim() -split '\s+')[0]
-    $actual = (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash
-    if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ne $expected) { throw 'Installer checksum verification failed.' }
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
-}
-```
-
-Der Installer enthält das Paket; ein Repository-Klon oder eine zusätzliche
-Quellcode-ZIP ist nicht nötig. Der Befehl verwendet ausdrücklich **das aktuelle
-Arbeitsverzeichnis** als Installationsordner, auch bei älteren Releases.
-Öffne bei Updates den genauen bisherigen Ordner.
-Basisprogramme und LM-Studio-Modelle behalten ihre eigenen Speicherorte.
-
-Bestätige den angezeigten Ordner mit `y`, prüfe die vorgeschlagenen Modelle und
-schließe gegebenenfalls den ersten LM-Studio-Start ab. Standard ist Dual: ein
-Rollenmodellpool, dessen Modelle kontrolliert nacheinander eingesetzt werden.
-Die Indizierung startet mit Off. Zusätzliche Fast-Modelle, teilweiser GPU-Offload
-und der Single-Modus stehen in den
-[Installationsvarianten](docs/usage/README.de.md#schnellinstallation-aktuelles-release).
-
-Die Prüfsumme zeigt, ob beide Downloads zusammenpassen; sie ist keine digitale
-Signatur. Für einen auf dasselbe Release festgelegten automatischen Download mit
-Prüfung nutze den [PowerShell-Downloadblock](docs/usage/README.de.md#powershell-empfohlen-mit-prüfsummenprüfung).
-
 ### Installierte Toolkette prüfen
 
-Das Provisioning fragt **Run the real VS Code/Kilo/LM Studio acceptance? [Y/n]**.
-Enter startet die Prüfung. Alternativ wählst du `-RunAcceptanceTest` oder
-`-SkipAcceptanceTest` ausdrücklich; beim Überspringen bleibt die Umgebung ungeprüft.
+Die drei Installationsbefehle oben starten die Abnahme mit `-RunAcceptanceTest`. Wenn du den Schalter weglässt, kannst du die Abnahme im Installer mit Enter starten.
 
 Prüfe und bestätige im neuen VS-Code-Fenster das Workspace-Vertrauen für den
 erzeugten Testordner. Bei Bedarf öffnet **Manage Workspace Trust** die Verwaltung.
 Bestätige am Ende, dass die fertige Antwort tatsächlich in Kilo sichtbar ist.
 Die Prüfung verwendet die installierten Erweiterungen, CLI-Werkzeuge und echte
-lokale Modellanfragen.
+Modellanfragen auf dem für deine Betriebsart zuständigen Rechner.
 
 Lies **Ausgabe → LoKiEnte** und `diagnostics/toolchain/latest.json`.
 Nur vollständige Pflichtnachweise ergeben **PASS**; `FAIL`, `BLOCKED` und `SKIPPED`
 erfordern Klärung. [Prüfablauf und Berichte](docs/usage/README.de.md#installierte-toolkette-prüfen)
 
 ### Im Alltag starten
+
+Starte bei Hybridbetrieb zuerst HybridRemote auf dem GPU-PC. Die nächsten Schritte führst du auf dem Entwicklungs-PC mit Local oder HybridClient aus.
 
 1. Öffne die **LoKiEnte-Desktopverknüpfung** und wähle ein Projekt. Der Dialog
    bietet auch **Browse folder**, **Find Git projects**, **Clone repository** und
@@ -350,7 +310,9 @@ API-Port allein belegt keine Inferenz.
 ## Update: Installer ersetzen und erneut provisionieren
 
 Beende laufende Aufträge, schließe LoKiEnte-VS-Code-Fenster, lade und prüfe den
-aktuellen Installer, öffne PowerShell im **genauen bisherigen Installationsordner** und starte:
+Installer für die installierte Rolle und öffne PowerShell im **bisherigen Installationsordner**.
+
+Das folgende Beispiel gilt für **Local**. Für ein Hybridupdate folge der [Reihenfolge für Host und Client](docs/usage/hybrid-modes.de.md#updates-und-manifest).
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path

@@ -6,7 +6,9 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.11.30.4 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.11.30.5 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+
+**Direkt zu** [Betriebsarten](#betriebsarten) · [Einrichtung und Audit](#1-start-in-wenigen-schritten) · [Abnahme](#installierte-toolkette-prüfen) · [Updates und Fehlersuche](#10-wiederholung-updates-und-typische-stopps) · [Dateiaufbau](#11-dateiaufbau-und-sicherung)
 
 ## Erstinstallation und erneute Provisionierung
 
@@ -458,20 +460,13 @@ Diff, fachliche Abnahme, Commit und Push bleiben bei dir.
 
 ### Installer aus dem Quellpaket bauen
 
-Auf dem Entwicklungsrechner die Version oben anpassen und
-`python .\Build-LoKiEnte.py 2026.11.23.3` ausführen. Das Skript baut
-die eingebettete Nutzlast und aktualisiert die Prüfsumme. Der Windows-PC benötigt
-für die Provisionierung weiterhin nur die erzeugte PS1. Die separate alte ZIP
-ist für diesen Ablauf entbehrlich. Der Provisionierungsbericht enthält
-Paketversion und Prüfsumme des tatsächlich verwendeten Installers.
+Im Repository steht der Build-Befehl in `docs/development/README.de.md` unter „Installer bauen“. Er liest die Version dieses Pakets aus der README. Der Build erzeugt alle drei Installer mit jeweils eigener Prüfsumme.
 
 **Wichtig für die Einordnung:** Das Paket ist entwickelt und mit ausführbaren Parser-, Verhaltens- und Fehlertests geprüft. Es wurde hier nicht auf einem echten Windows-PC mit GPU installiert. Der Installationslauf prüft die tatsächliche Hardware, die wirksame CLI-Konfiguration und, soweit das Laden gelingt, echte Chat-/Tool-Antworten. Nicht geprüfte Modelle werden ausdrücklich gekennzeichnet und ergeben `PROVISIONED_WITH_WARNINGS`, nicht den Nachweis vollständiger Modellbereitschaft.
 
 ## 1. Start in wenigen Schritten
 
-Lade die aktualisierte `Provision-LoKiEnte.ps1` auf den Windows-PC. Die einzelne Datei enthält das vollständige Paket einschließlich dieser Anleitung und der Regressionstests für die Reparaturen. Ein separates ZIP einer älteren Version wird durch diese Aktualisierung nicht verändert und darf nicht als identische Ausgabe dieser Version angesehen werden.
-
-Öffne **Windows PowerShell 64 Bit** im Downloadordner. Verwende zunächst dein normales Windows-Benutzerkonto. Ein Installationsprogramm kann bei Bedarf einen Windows-UAC-Dialog anzeigen.
+Wähle das Skript für deine [Betriebsart](#betriebsarten) und prüfe seine SHA-256-Datei aus demselben Build. Öffne Windows PowerShell (64 Bit) im gewünschten Installationsordner mit deinem normalen Windows-Konto. Die Befehle in diesem Abschnitt zeigen die Einrichtung für **Local**.
 
 ### Erweitertes Audit ohne Provisionierung
 
@@ -548,7 +543,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
 Standard aller drei Installer ist **das aktuelle PowerShell-Arbeitsverzeichnis**,
 auch wenn die PS1 woanders liegt. Die Befehle wählen es ausdrücklich mit
 `-InstallRoot (Get-Location).Path`. Öffne vorher den gewünschten Installationsordner.
-Liegt unter `%LOCALAPPDATA%\ShadowLocalAI` bereits ein Verzeichnis, bietet der Lauf:
+Findet der Local-Installer unter `%LOCALAPPDATA%\ShadowLocalAI` eine frühere Installation an einem anderen Ort, bietet er diese Optionen an:
 
 1. das gewählte Ziel verwenden (vorhandene Einrichtung weiterverwenden oder neu einrichten);
 2. das bisherige Verzeichnis weiterverwenden;
@@ -563,10 +558,7 @@ zusammen und entscheidet nicht, welche von zwei unterschiedlichen Dateien gilt.
 Bei mehreren Einrichtungen vor Option 1 selbst prüfen, ob der gewählte Stand
 der gewünschte ist. Ein Kopieren in ein belegtes Ziel bleibt ausgeschlossen.
 
-Anschließend werden Stammverzeichnis, gegebenenfalls Kopierquelle und
-Installationsumfang angezeigt. **Erst die genaue Eingabe `y` erlaubt Änderungen.**
-Jede andere Antwort bricht ab; ein nichtinteraktiver Lauf kann die Bestätigung
-nicht umgehen.
+Kontrolliere den angezeigten Zielordner und bestätige interaktiv mit `y`. `-SilentMode` bestätigt diesen Schritt für den aktuellen Lauf. Eine angebotene Migration erfordert weiterhin die Auswahl des Zielordners.
 
 Verwaltete Dateien, private Kilo-Werkzeuge, VS-Code-Profil und Erweiterungen liegen
 unter dem Stammverzeichnis. Fehlende Basisprogramme dürfen ihre normalen
@@ -1012,7 +1004,7 @@ setzt bestätigtes Prozessende oder einen Systemneustart voraus.
 
 Modellserver und Router sind an Loopback gebunden. Ein vorhandener öffentlich gebundener Server wird nicht still umgestellt; die Einrichtung stoppt mit einem Hinweis. Haupt-, Hilfs-, Unteragenten-, Memory- und Komprimierungsmodelle sind auf den lokalen Provider und den ausgewählten Modellkatalog festgelegt. Noch ungeprüfte Modelle sind ausdrücklich gekennzeichnet. Vor CLI-Arbeit wird die wirksame Konfiguration geprüft, einschließlich möglicher verwalteter Vorgaben. Abweichungen führen zu einem Fehler.
 
-Kilo-Telemetrie wird für die gestarteten Prozesse abgeschaltet; VS-Code-Telemetrie im eigenen Profil ebenfalls. Mit OnDemand oder Automatic im Dual-Modus wird der oben beschriebene lokale Embedding-Dienst vorbereitet; die Projektindexierung muss in Kilo gezielt freigegeben werden. Im Single-Modus bleibt die Indexierung deaktiviert. Dateisuche und gezielte Lesezugriffe bleiben verfügbar. Die Einrichtung selbst benötigt Internet für Software und Modell-Dateien. „Lokal“ bedeutet Modellinferenz auf dem Windows-Rechner, auf dem du LoKiEnte installierst. Bei einer gehosteten Windows-VM liegt dieser Rechner auf der Infrastruktur deines Hosting-Anbieters. Das Paket ist kein Netzwerk-Isolationssystem und enthält keine pauschale Garantie, dass jedes Drittprogramm nie eine Update- oder Metadatenabfrage macht.
+Kilo-Telemetrie wird für die gestarteten Prozesse abgeschaltet; VS-Code-Telemetrie im eigenen Profil ebenfalls. Mit OnDemand oder Automatic im Dual-Modus wird der oben beschriebene lokale Embedding-Dienst vorbereitet; die Projektindexierung muss in Kilo gezielt freigegeben werden. Im Single-Modus bleibt die Indexierung deaktiviert. Dateisuche und gezielte Lesezugriffe bleiben verfügbar. Die Einrichtung selbst benötigt Internet für Software und Modell-Dateien. Local verarbeitet Modellanfragen auf demselben PC wie der Editor. HybridClient überträgt die Modellanfragen samt enthaltenem Projektkontext über LM Link an den gekoppelten HybridRemote-Host. Bei einer gehosteten VM läuft die Inferenz auf der Infrastruktur des Hosting-Anbieters. Das Paket ist kein Netzwerk-Isolationssystem und enthält keine pauschale Garantie, dass jedes Drittprogramm nie eine Update- oder Metadatenabfrage macht.
 
 Wenn dein bestehender LM-Studio-Server Authentifizierung verlangt, stelle das Token im Prozess bereit, bevor du Setup bzw. Launcher startest:
 

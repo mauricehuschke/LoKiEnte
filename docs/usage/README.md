@@ -2,41 +2,27 @@
 
 [Deutsch](README.de.md) · [Project overview](../../README.md)
 
-[Local, HybridRemote and HybridClient operating modes](hybrid-modes.md) describes
-the separate installers, device binding and exclusive startup in this branch.
+For a first installation, choose your operating mode in the [project guide](../../README.md#three-operating-modes-provisioning-commands). The [hybrid guide](hybrid-modes.md) takes you from starting the host to verifying the client.
 
-This reference retains the detailed setup variants, commands and diagnostic
-procedures. Start with the project overview for a first installation.
+**Jump to** [Model options](#local-model-options) · [Acceptance](#verify-the-installed-toolchain) · [Updates](#update-replace-the-installer-and-provision-again) · [Parameters](#all-provisioning-parameters-and-options) · [Troubleshooting](#frequently-asked-questions)
 
-## Quick install: latest release
+## SHA-256
 
-Download the [latest release](https://github.com/mauricehuschke/LoKiEnte/releases/latest)
-or its [standalone installer](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1). The installer embeds the complete source
-package; the GitHub source ZIP and a repository clone are not required.
+Download the script for your role and its matching `.sha256` file from the same release or branch into one folder. Open PowerShell there and enter the script filename when prompted.
 
-### Download the installer and run it from its folder
+```powershell
+$installer = Read-Host 'Installer filename (.ps1)'
+$expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256 -ErrorAction Stop).Hash
+if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ne $expected) { throw 'Installer checksum mismatch' }
+'OK: SHA-256'
+```
 
-1. Download [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   and save it in the folder where you want to keep LoKiEnte, for example
-   `D:\LoKiEnte`. For an update, use your existing installation folder.
-2. Open that folder in File Explorer, type `powershell` in the address bar and
-   press Enter. This opens Windows PowerShell in the folder containing the PS1.
-3. Copy **one** of the commands below, then review and confirm the installation
-   directory and proposed model selection.
+## Local model options
 
-All three installers default to **the current PowerShell working directory** for
-their managed environment. The commands explicitly select it with
-`-InstallRoot (Get-Location).Path`; open the desired permanent installation folder
-before running them. Base applications and LM Studio's model files retain their
-own locations.
+The following examples use `Provision-LoKiEnte.ps1` in the current installation directory. Choose one command for the model configuration you need.
 
-The current filename is `Provision-LoKiEnte.ps1`. If you previously used
-`Provision-ShadowLocalAI.ps1`, replace that filename in your command. The new PS1
-can update an existing installation. Open its actual directory first. If the PS1
-is stored elsewhere, use its full path after `-File`; keep
-`-InstallRoot (Get-Location).Path` to provision into the current directory.
-
-#### Recommended starting point: Dual model pool
+### Recommended starting point: Dual model pool
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual
@@ -47,7 +33,7 @@ guide model selection; partial CPU/RAM offload is not enabled for a fresh setup.
 `Dual` is also the default when the option is omitted. It does not mean that two
 models perform inference simultaneously.
 
-#### Dual pool with an additional Fast model
+### Dual pool with an additional Fast model
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel
@@ -57,7 +43,7 @@ Also offers a small model for the optional read-oriented Fast role. This is
 separate from the regular Coder Fast profile and needs additional model storage.
 The name does not guarantee a measured speed improvement.
 
-#### Dual pool with Fast model and partial GPU offload
+### Dual pool with Fast model and partial GPU offload
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
@@ -68,7 +54,7 @@ part of a model to run on CPU/RAM when full GPU offload does not fit. Consider i
 when VRAM is limited but sufficient system RAM is available. Larger models may
 become usable, but responses can be much slower; hardware checks still apply.
 
-#### Simpler alternative: one coding model
+### Simpler alternative: one coding model
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
@@ -173,6 +159,8 @@ File search, subagents, reviews and tests remain available without indexing.
 
 ### PowerShell (recommended, with checksum verification)
 
+This block downloads the published **Local** installer and runs it after verification.
+
 Open Windows PowerShell in the desired writable installation directory and paste the entire
 block. It resolves the latest published release once, downloads both files from
 that same version, overwrites any files with the same names in the current
@@ -218,6 +206,8 @@ then use the **LoKiEnte** desktop shortcut to open a project.
 `PROVISIONED_WITH_WARNINGS` means some features still need verification.
 
 ## Everyday use
+
+The project picker runs in Local or HybridClient. For hybrid operation start the host on the GPU PC first.
 
 Open the desktop shortcut. Select a known project or another existing directory
 in the desktop project dialog. LoKiEnte prepares local model access and opens the managed
@@ -485,6 +475,8 @@ pwsh -NoProfile -File D:\LoKi\app\Test-Toolchain.ps1 -InstallRoot D:\LoKi
 ```
 
 ## Update: replace the installer and provision again
+
+Update each installation with the installer for its existing role. For HybridRemote and HybridClient, follow the [host and manifest update steps](hybrid-modes.md#updates-and-the-manifest). The download examples below update **Local**.
 
 Stop active LoKiEnte tasks and close its VS Code windows. Re-run the PowerShell
 block above from your exact existing installation directory: it fetches

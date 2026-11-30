@@ -2,7 +2,9 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.11.30.4 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.11.30.5 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+
+**Jump to** [Operating modes](#operating-modes) · [Setup and audit](#1-getting-started) · [Acceptance](#verify-the-installed-toolchain) · [Updates and troubleshooting](#10-repeated-runs-updates-and-common-stops) · [Installation layout](#11-installation-layout-and-backup)
 
 ## Fresh installation and reprovisioning
 
@@ -431,11 +433,7 @@ functional acceptance, commit and push remain your responsibility.
 
 ### Build the installer from source
 
-On the development machine, update the version above and run
-`python .\Build-LoKiEnte.py 2026.11.23.3` from the repository root. The script
-rebuilds the embedded payload and checksum. The target Windows PC still needs
-only the generated PS1. A separate old ZIP is unnecessary for this process. The
-provisioning report records the version and checksum of the installer actually used.
+In the repository, follow “Build the installer” in `docs/development/README.md`. Its command reads the package version from this README. The build produces all three installers and their individual checksum files.
 
 **Validation boundary:** executable parser, behavior and failure tests validate
 the package. They do not establish a real installation on the target GPU machine.
@@ -445,12 +443,7 @@ succeeds, real chat/tool responses. Untested models are explicitly marked and yi
 
 ## 1. Getting started
 
-Download the current `Provision-LoKiEnte.ps1` to the Windows PC. This single file
-contains the complete package, documentation and regression tests. An older separate
-ZIP is not updated by this process and must not be treated as the same release.
-
-Open **Windows PowerShell 64-bit** in the download directory using your normal
-Windows account. An installer may display a Windows UAC prompt when needed.
+Choose the script for your [operating mode](#operating-modes) and verify its checksum from the same build. Open 64-bit Windows PowerShell in the desired installation directory using your normal Windows account. The commands in this section illustrate **Local** setup.
 
 ### Read-only preflight
 
@@ -512,14 +505,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
 
 `ExecutionPolicy Bypass` applies to this process only. It does not change global
 policy or override Group Policy. All three installers use the current PowerShell
-working directory by default. The commands explicitly select it; open the desired
-installation directory before running them:
+working directory by default. Open your desired installation directory before running the command above.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
-```
-
-If an old installation is found at another location, the menu offers:
+Confirm the displayed target with `y`, or pass `-SilentMode` for this run. If the Local installer finds a legacy installation at another location, the menu offers:
 
 1. Use the selected destination.
 2. Reuse the previous directory.
@@ -882,9 +870,7 @@ Kilo telemetry is disabled for launched processes, as is VS Code telemetry in th
 managed profile. OnDemand and Automatic in Dual mode prepare the local embedding service described above;
 project indexing still requires Kilo's per-project enablement. Single mode leaves
 indexing disabled. Agents can also use file search and targeted reading. Setup
-requires Internet access for software and model downloads. “Local” means inference
-on the Windows machine where LoKiEnte is installed; on a hosted VM this is the
-hosting provider's infrastructure. The package is not network isolation and cannot
+requires Internet access for software and model downloads. Local processes model requests on the editor’s PC. HybridClient sends model requests, including the project context they contain, over LM Link to the paired HybridRemote host. On a hosted VM, inference runs on the hosting provider’s infrastructure. The package is not network isolation and cannot
 guarantee that every third-party application avoids update or metadata requests.
 
 If your existing LM Studio server requires authentication, provide the token in
@@ -920,7 +906,7 @@ configure unknown Python, Java, .NET or native build systems automatically.
 ## 10. Repeated runs, updates and common stops
 
 Finish active AI tasks before updating. A normal rerun reuses suitable applications,
-downloaded models and managed files. It checks every selected model again and stops
+downloaded models and managed files. Configure checks each selected model again. Keep reuses the saved configuration. Provisioning stops
 an owned router only when it has no active/queued work. Identical files are not
 rewritten. Changed managed configuration is backed up. User tasks and project check
 files are not reinitialized after their first creation.

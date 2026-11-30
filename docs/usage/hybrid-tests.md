@@ -5,7 +5,7 @@
 Test the GPU machine independently before testing both machines together. Example
 GPU roots: `D:\LoKi` and `D:\LoKi-HybridRemote`; development root: `D:\LoKi-HybridClient`.
 Reuse existing installations and retained model files; do not delete user data.
-Use installers/checksums from the same `2026.11.30.4` build. No Docker/Hyper-V is needed.
+Use installers/checksums from the same `2026.11.30.5` build. No Docker/Hyper-V is needed.
 
 | Step | Machine / action | Expected result |
 | --- | --- | --- |
