@@ -10,6 +10,13 @@ LoKiEnte. To install and use it, start with the main README.
 - `Quellpaket/`: editable provisioning scripts, agent workflows, templates and tests.
 - `Provision-LoKiEnte.ps1`: generated standalone installer with an embedded ZIP and SHA-256.
 - `Build-LoKiEnte.py`: embeds the source package in that installer.
+- The same build also produces `Provision-LoKiEnte-HybridRemote.ps1` and
+  `Provision-LoKiEnte-HybridClient.ps1`, each with its own SHA-256 file.
+  The operating role is fixed in each installer; all three embed identical sources.
+  `OperatingMode.ps1` is also embedded before bootstrap changes, so prerequisite
+  upgrades cannot bypass machine-wide mode exclusion. See the
+  [hybrid usage guide](../usage/hybrid-modes.md). Do not publish the hybrid variants
+  before target acceptance on both PCs.
 - `scripts/Build-Logo.ps1` and `assets/`: branding source and derived images.
 - `README.md` / `README.de.md`: installation and everyday use.
 - `Quellpaket/README.md`: detailed provisioning behavior; also deployed with the package.

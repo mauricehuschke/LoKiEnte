@@ -1,5 +1,8 @@
 # Installation, Konfiguration und Fehlersuche
 
+[Local, HybridRemote und HybridClient](hybrid-modes.de.md) beschreibt die getrennten
+Installer, Gerätebindung und exklusive Startprüfung dieses Branches.
+
 [English](README.md) · [Projektübersicht](../../README.de.md)
 
 Diese Referenz enthält die ausführlichen Einrichtungsvarianten, Befehle und

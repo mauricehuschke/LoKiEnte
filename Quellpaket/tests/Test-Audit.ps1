@@ -270,6 +270,11 @@ try{
         $report=& $audit @parameters
         Assert-AuditTest (@($report.checks|Where-Object {$_.name -eq 'setup.lock' -and $_.status -eq 'FAIL'}).Count -eq 1) 'Audit detects a held provisioning lock without changing it'
     }finally{$heldLock.Dispose()}
+    $parameters.OperatingMode='HybridClient'
+    $report=& $audit @parameters
+    Assert-AuditTest (@($report.checks|Where-Object {$_.name -match '^(model\.|gpu$|tool\.nvidia-smi$)' -and $_.status -ne 'NOT_APPLICABLE'}).Count -eq 0) 'HybridClient audit must not require a local GPU or local coding models'
+    Assert-AuditTest ($report.operatingMode -ceq 'HybridClient' -and -not $report.inferenceVerified -and @($report.checks|Where-Object {$_.name -eq 'hybrid.remote' -and $_.status -eq 'WARN'}).Count -eq 1) 'HybridClient audit must leave remote device/model/inference evidence explicitly unverified'
+    $parameters.Remove('OperatingMode')
     $nativeDefinition=$auditAst.Find({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-AuditNative'},$false)
     . ([scriptblock]::Create($nativeDefinition.Extent.Text))
     $exe=(Get-Process -Id $PID).Path

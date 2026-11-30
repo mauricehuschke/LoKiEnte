@@ -10,6 +10,13 @@ Fork von LoKiEnte anpassen. Für Installation und Nutzung dient die Haupt-README
 - `Quellpaket/`: bearbeitbare Provisionierungsskripte, Agentenabläufe, Vorlagen und Tests.
 - `Provision-LoKiEnte.ps1`: erzeugter eigenständiger Installer mit eingebetteter ZIP und SHA-256.
 - `Build-LoKiEnte.py`: bettet das Quellpaket in den Installer ein.
+- Derselbe Build erzeugt `Provision-LoKiEnte-HybridRemote.ps1` und
+  `Provision-LoKiEnte-HybridClient.ps1` mit jeweils eigener SHA-256-Datei.
+  Die Rolle ist je Installer festgelegt; alle drei enthalten dieselben Quellen.
+  `OperatingMode.ps1` wird auch vor Bootstrapänderungen eingebettet, damit bereits
+  Werkzeugupdates die rechnerweite Startsperre beachten. Siehe
+  [Hybridanleitung](../usage/hybrid-modes.de.md). Die Hybridvarianten erst nach
+  erfolgreicher Zielabnahme auf beiden PCs veröffentlichen.
 - `scripts/Build-Logo.ps1` und `assets/`: Logo-Original und abgeleitete Bilder.
 - `README.md` / `README.de.md`: Installation und tägliche Nutzung.
 - `Quellpaket/README.md`: detailliertes Provisionierungsverhalten; wird mit dem Paket installiert.

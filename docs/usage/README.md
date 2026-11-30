@@ -2,6 +2,9 @@
 
 [Deutsch](README.de.md) · [Project overview](../../README.md)
 
+[Local, HybridRemote and HybridClient operating modes](hybrid-modes.md) describes
+the separate installers, device binding and exclusive startup in this branch.
+
 This reference retains the detailed setup variants, commands and diagnostic
 procedures. Start with the project overview for a first installation.
 

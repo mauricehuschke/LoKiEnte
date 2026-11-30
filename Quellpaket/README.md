@@ -2,9 +2,22 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.11.27.12 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.11.30.2 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 ## Fresh installation and reprovisioning
+
+### Operating modes
+
+The build provides separate Local, HybridRemote and HybridClient installers.
+Use separate installation directories; only one may run on a given PC. Startup,
+provisioning, model controllers and acceptance coordinate across installations.
+Close managed editor windows and run `app/Stop-LoKiEnte.ps1` before changing modes.
+HybridRemote shares verified local models through LM Link; HybridClient binds a
+host manifest and verifies every remote model without a local GPU requirement or
+local fallback. Optional OnDemand/Automatic indexing uses verified client CPU
+embeddings with RAM checks. See the repository's
+`docs/usage/hybrid-modes.md` and German counterpart for the full setup and limits.
+
 
 The local model router runs as a hidden Node process. Deleting installation files
 does not stop an already running process. Configure checks the configured router

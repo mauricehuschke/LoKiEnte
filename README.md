@@ -2,6 +2,9 @@
 
 [Deutsch](README.de.md)
 
+[Local and hybrid operating modes](docs/usage/hybrid-modes.md): separate installers,
+LM Link device binding and one active installation per PC (implementation branch).
+
 <p align="center">
   <img src="assets/lokiente-preview.png" width="200" alt="LoKiEnte: a duck with a green Loki helmet and golden horns">
 </p>

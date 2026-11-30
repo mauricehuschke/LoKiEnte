@@ -2,6 +2,9 @@
 
 [English](README.md)
 
+[Lokale und hybride Betriebsarten](docs/usage/hybrid-modes.de.md): getrennte Installer,
+LM-Link-Gerätebindung und eine aktive Installation pro PC (Implementierungsbranch).
+
 <p align="center">
   <img src="assets/lokiente-preview.png" width="200" alt="LoKiEnte: eine Ente mit grünem Loki-Helm und goldenen Hörnern">
 </p>

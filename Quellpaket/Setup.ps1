@@ -2,6 +2,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$InstallRoot,
+    [ValidateSet('Local','HybridRemote','HybridClient')][string]$OperatingMode='Local',
+    [string]$RemoteDeviceIdentifier,
+    [string]$RemoteManifestPath,
     [ValidateSet('Keep','Configure')][string]$ModelAction='Configure',
     [ValidateSet('Single','Dual')][string]$ModelMode='Dual',
     [ValidateSet('frozen','latest','lts')][string]$UpdatePolicy='frozen',
@@ -50,6 +53,8 @@ $PSNativeCommandUseErrorActionPreference=$false
 . (Join-Path $PSScriptRoot 'ToolchainAcceptance.ps1')
 . (Join-Path $PSScriptRoot 'ProvisionReport.ps1')
 . (Join-Path $PSScriptRoot 'DesktopRunner.ps1')
+. (Join-Path $PSScriptRoot 'OperatingMode.ps1')
+. (Join-Path $PSScriptRoot 'HybridRuntime.ps1')
 Initialize-ShadowToolchainLogging -InstallRoot $InstallRoot
 
 function New-ShadowWelcomeTestProject {
@@ -316,10 +321,16 @@ function Install-ShadowKilo {
 
 
 $report=$null
+$modeLease=$null
 try {
     $InstallRoot=[IO.Path]::GetFullPath($InstallRoot)
+    $modeLease=Enter-ShadowOperatingMode -InstallRoot $InstallRoot -Mode $OperatingMode -Provisioning
+    Initialize-ShadowOperatingMode -InstallRoot $InstallRoot -Mode $OperatingMode
+    if($OperatingMode -ne 'Local' -and $ModelMode -ne 'Dual'){throw 'Hybrid operating modes require ModelMode Dual.'}
+    if($OperatingMode -eq 'HybridClient' -and ($UseRecommendedModelsBasedOnGPU -or $ModelKey -or $AllowPartialGpuOffload -or $AllowUnfitAttempt)){throw 'HybridClient uses the verified host manifest; local GPU recommendations, offload overrides and custom single models do not apply.'}
     $report=[ordered]@{schema=2;bundleVersion=$BundleVersion;payloadSha256=$PayloadSha256;startedUtc=[DateTime]::UtcNow.ToString('o');status='IN_PROGRESS';installRoot=$InstallRoot;steps=@();warnings=@();allowUnfitAttempt=[bool]$AllowUnfitAttempt}
     Start-ShadowProvisionReport -InstallRoot $InstallRoot -Report $report -Parameters $PSBoundParameters
+    $report.operatingMode=$OperatingMode
     if($BootstrapEvidence){$report.bootstrap=$BootstrapEvidence;Save-ShadowProvisionReport}
     if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') { throw 'This provisioning script is designed for Windows x64.' }
     if($ModelMode -ne 'Dual' -and $IndexingMode -ne 'Off'){throw 'Semantic indexing requires ModelMode Dual.'}
@@ -345,7 +356,7 @@ try {
     $report.inventory=$inventory
     $report.inventoryFile='inventory.json'
     $null=Write-ShadowManagedFile -Path (Join-Path $InstallRoot 'inventory.json') -Content ($inventory|ConvertTo-Json -Depth 15) -BackupRoot (Join-Path $InstallRoot 'backups/inventory')
-    if ($ModelAction -eq 'Configure' -and -not $inventory.GPU) { throw 'NVIDIA GPU not reachable through nvidia-smi. Graphics drivers will not be replaced automatically.' }
+    if ($OperatingMode -ne 'HybridClient' -and $ModelAction -eq 'Configure' -and -not $inventory.GPU) { throw 'NVIDIA GPU not reachable through nvidia-smi. Graphics drivers will not be replaced automatically.' }
     $winget=Resolve-ShadowTool -Name winget
     if (-not $winget) { throw 'WinGet missing. Install/update Windows App Installer and rerun this script.' }
     $git=Invoke-ShadowProvisionStep -Id 'dependency-1' -Action { Install-ShadowPackage -Tool git -PackageId 'Git.Git' -WingetPath $winget -AcceptedVersion $versions.git }
@@ -372,6 +383,7 @@ try {
     $ripgrep=Invoke-ShadowProvisionStep -Id 'ripgrep-1' -Action { Install-ShadowRipgrep -InstallRoot $InstallRoot }
     if($IndexingMode -ne 'Off'){$null=Install-ShadowLanceDb -InstallRoot $InstallRoot -NodePath $node -NpmEntry $npm}
     $toolchain=[ordered]@{
+        operatingMode=$OperatingMode
         schema=2;modelMode=$ModelMode;indexingMode=$IndexingMode;allowUnfitAttempt=[bool]$AllowUnfitAttempt;kiloExecutable=$kilo.kiloExecutable;kiloArgumentPrefix=@($kilo.kiloArgumentPrefix)
         kiloVersion=$kilo.kiloVersion;powerShellExecutable=(Get-Process -Id $PID).Path
         nodeExecutable=$node;npmEntry=$npm;npmVersion=$npmTool.Version;gitExecutable=$git;codeExecutable=$code;curlExecutable=$curl;ripgrepExecutable=$ripgrep
@@ -408,8 +420,52 @@ try {
     $report.startupExtension=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'vscode-startup/package.json') -Raw|ConvertFrom-Json
     $report.steps+=@('Managed VS Code startup and Settings Sync exclusions configured')
     $report.steps+=@('Git/Node/curl/VSCode/LMStudio available','Kilo CLI available','Kilo VS Code extension available','Ripgrep verified')
+    # Retain the installed tool identities before model work, so an interrupted
+    # first configuration still has a reviewable report and a guarded stop path.
+    $null=Write-ShadowManagedFile -Path (Join-Path $InstallRoot 'toolchain.json') -Content ($toolchain|ConvertTo-Json -Depth 10) -BackupRoot (Join-Path $InstallRoot 'backups/toolchain')
 
-    if ($ModelAction -eq 'Keep') {
+    if($OperatingMode -eq 'HybridClient'){
+        if($ModelAction -eq 'Keep'){
+            $pool=Get-Content -LiteralPath (Join-Path $InstallRoot 'runtime/model-pool.json') -Raw|ConvertFrom-Json
+            if($pool.OperatingMode -cne 'HybridClient' -or $pool.VerificationStatus -cne 'Verified'){throw 'No verified HybridClient configuration is available to keep.'}
+            Assert-SmpPool -Pool $pool -RequireReady
+            $report.smokeTests='NotRun'
+        }else{
+            $null=Read-ShadowHybridManifest -Path $RemoteManifestPath -DeviceIdentifier $RemoteDeviceIdentifier
+            $lms=Invoke-ShadowProvisionStep -Id 'lmstudio-initialization-1' -Action { Resolve-ShadowSetupLms -StudioPath $studio }
+            Set-ShadowOperatingModeLinkActive -Lease $modeLease
+            $report.linkPreflight=Invoke-ShadowProvisionStep -Id 'lm-link-client' -Kind Test -Action {Enable-ShadowHybridLink -LmsPath $lms -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')}
+            $previousPoolPath=Join-Path $InstallRoot 'runtime/model-pool.json'
+            if(Test-Path -LiteralPath $previousPoolPath){
+                $previousPool=Get-Content -LiteralPath $previousPoolPath -Raw|ConvertFrom-Json
+                Stop-ShadowModelRouter -InstallRoot $InstallRoot -Pool $previousPool -NodePath $node -PowerShellPath $toolchain.powerShellExecutable
+                Stop-ShadowEmbeddingModel -InstallRoot $InstallRoot -Pool $previousPool
+                foreach($instance in @(Get-ShadowRemoteOwnedLoaded -Pool $previousPool -InstallRoot $InstallRoot -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs'))){
+                    Remove-ShadowRemoteInstance -Pool $previousPool -InstallRoot $InstallRoot -InstanceId $instance.identifier -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
+                }
+            }
+            $pool=Invoke-ShadowProvisionStep -Id 'hybrid-client-models' -Kind Test -Action { Configure-ShadowHybridClient -InstallRoot $InstallRoot -LmsPath $lms -ManifestPath $RemoteManifestPath -DeviceIdentifier $RemoteDeviceIdentifier -Port $Port -RouterPort $RouterPort -ApiTokenEnvironmentVariable $ApiTokenEnvironmentVariable }
+            $report.smokeTests=@($pool.Profiles|ForEach-Object {@{model=$_.Alias;deviceIdentifier=$pool.RemoteDeviceIdentifier;checks=$_.SmokeTests}})
+        }
+        $IncludeFastModel=(@($pool.Profiles|Where-Object {$_.Alias -ceq 'fast'}).Count -gt 0)
+        $ContextLength=$pool.ContextLength
+        if($ModelAction -eq 'Keep'){
+            $router=[pscustomobject]@{Status='NotStarted';ApiBaseUrl=$pool.RouterApiBaseUrl}
+            $embedding=[pscustomobject]@{Status='NotStarted'}
+            $savedEmbeddingPath=Join-Path $InstallRoot 'runtime/embedding-status.json'
+            if($IndexingMode -eq 'Automatic' -and (Test-Path -LiteralPath $savedEmbeddingPath)){$embedding=(Get-Content -LiteralPath $savedEmbeddingPath -Raw|ConvertFrom-Json).result}
+        }else{
+            $router=Start-ShadowModelRouter -InstallRoot $InstallRoot -Pool $pool -NodePath $node -PowerShellPath $toolchain.powerShellExecutable
+            if($IndexingMode -ne 'Off'){
+                $null=Invoke-ShadowProvisionStep -Id 'client-embedding-download' -Action {Install-ShadowSelectedModels -Definitions @(@{Alias='embedding';Definition=(Get-ShadowEmbeddingDefinition)}) -LmsPath $lms -InstallRoot $InstallRoot -SkipModelDownload:$SkipModelDownload}
+            }
+            $embedding=if($IndexingMode -ceq 'Automatic'){Initialize-ShadowEmbeddingModel -InstallRoot $InstallRoot -Pool $pool -Definition (Get-ShadowEmbeddingDefinition)}else{Set-ShadowIndexingInactive -InstallRoot $InstallRoot -Mode $IndexingMode}
+        }
+        if($embedding.Status -ceq 'Deferred'){$report.warnings+=@('Client CPU indexing remains unverified: '+$embedding.Message)}
+        $embeddingArguments=Get-ShadowEmbeddingConfigurationArguments -Embedding $embedding -ApiBaseUrl $router.ApiBaseUrl
+        $configuration=New-ShadowAgentConfiguration -InstallRoot $InstallRoot -ModelCatalog (Get-ShadowPoolCatalog $pool) -MainModel $pool.PrimaryAlias -ApiBaseUrl $router.ApiBaseUrl -ApiTokenEnvironmentVariable $pool.ApiTokenEnvironmentVariable @embeddingArguments
+        $report.runtime=$pool;$report.router=$router;$report.embedding=$embedding
+    }elseif ($ModelAction -eq 'Keep') {
         # Rebuild the agent configuration from disk. Do not contact LM Studio,
         # change a running router/embedding instance, or claim new inference evidence.
         if ($ModelMode -eq 'Dual') {
@@ -432,6 +488,7 @@ try {
         $report.steps+=@('Saved model configuration reused; model downloads, runtime changes and inference tests skipped')
     } else {
         $lms=Invoke-ShadowProvisionStep -Id 'lmstudio-initialization-1' -Action { Resolve-ShadowSetupLms -StudioPath $studio }
+        $report.linkPreflight=Invoke-ShadowProvisionStep -Id 'lm-link-local-exclusion' -Kind Test -Action { Assert-ShadowLinkDisabled -LmsPath $lms -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs') }
         $poolPath=Join-Path $InstallRoot 'runtime/model-pool.json'
         $previousPool=$null
         if(Test-Path -LiteralPath $poolPath){
@@ -539,7 +596,8 @@ try {
     if (-not $NoShortcut) {
         $desktop=[Environment]::GetFolderPath('Desktop')
         if ($desktop) {
-            $shortcutPath=Join-Path $desktop 'LoKiEnte.lnk'
+            $shortcutName=if($OperatingMode -eq 'Local'){'LoKiEnte.lnk'}else{"LoKiEnte $OperatingMode.lnk"}
+            $shortcutPath=Join-Path $desktop $shortcutName
             if (Test-Path -LiteralPath $shortcutPath) {
                 [IO.Directory]::CreateDirectory((Join-Path $InstallRoot 'backups/shortcuts'))|Out-Null
                 Copy-Item -LiteralPath $shortcutPath -Destination (Join-Path $InstallRoot ('backups/shortcuts/'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ')+'.lnk'))
@@ -558,7 +616,7 @@ try {
             $shortcut.IconLocation=$iconPath+',0'
             $shortcut.Save()
             # Rename only shortcuts managed by this same installation.
-            foreach($legacyName in @('Shadow Local AI.lnk','LoKi.lnk')){
+            foreach($legacyName in $(if($OperatingMode -eq 'Local'){@('Shadow Local AI.lnk','LoKi.lnk')}else{@()})){
                 $legacyPath=Join-Path $desktop $legacyName
                 if(Test-Path -LiteralPath $legacyPath -PathType Leaf){
                     $legacy=$shell.CreateShortcut($legacyPath)
@@ -578,6 +636,7 @@ try {
             IndexingMode=$IndexingMode;ModelMode=$ModelMode;IncludeFastModel=[bool]$IncludeFastModel;AllowPartialGpuOffload=[bool]$AllowPartialGpuOffload
             AllowUnfitAttempt=[bool]$AllowUnfitAttempt;RouterPort=$RouterPort;Port=$Port;ContextLength=$ContextLength
             PreferredModel=$PreferredModel;ModelKey=$ModelKey;ApiTokenEnvironmentVariable=$ApiTokenEnvironmentVariable
+            RemoteDeviceIdentifier=$RemoteDeviceIdentifier;RemoteManifestPath=$RemoteManifestPath
         }
         $null=Write-ShadowManagedFile -Path (Join-Path $InstallRoot 'provisioning-options.json') -Content ($desired|ConvertTo-Json) -BackupRoot (Join-Path $InstallRoot 'backups/provisioning-options')
     }
@@ -628,3 +687,4 @@ catch {
     else{Write-Error -Message ("Setup incomplete: "+$_.Exception.Message) -ErrorAction Continue}
     exit 1
 }
+finally{Exit-ShadowOperatingMode -Lease $modeLease}

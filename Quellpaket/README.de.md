@@ -6,9 +6,23 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.11.27.12 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.11.30.2 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 ## Erstinstallation und erneute Provisionierung
+
+### Betriebsarten
+
+Der Build erzeugt getrennte Installer für Local, HybridRemote und HybridClient.
+Verwende getrennte Installationsverzeichnisse; pro PC darf nur eine Installation
+laufen. Start, Provisionierung, Modellcontroller und Abnahme koordinieren sich
+installationsübergreifend. Schließe verwaltete Editorfenster und führe vor dem
+Moduswechsel `app/Stop-LoKiEnte.ps1` aus. HybridRemote stellt geprüfte lokale Modelle
+über LM Link bereit. HybridClient bindet ein Hostmanifest und prüft alle Remotemodelle
+ohne lokale GPU-Pflicht oder lokalen Fallback. Optionale OnDemand-/Automatic-
+Indexierung verwendet geprüfte CPU-Embeddings mit RAM-Prüfung auf dem Client.
+Einrichtung und Grenzen beschreibt `docs/usage/hybrid-modes.de.md` im Repository;
+die englische Fassung liegt daneben.
+
 
 Der lokale Modellrouter läuft als unsichtbarer Node-Prozess. Gelöschte
 Installationsdateien beenden einen bereits laufenden Prozess nicht. Configure

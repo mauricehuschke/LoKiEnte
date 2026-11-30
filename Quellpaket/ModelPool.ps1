@@ -4,6 +4,8 @@
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'Common.ps1')
 . (Join-Path $PSScriptRoot 'Runtime.ps1')
+. (Join-Path $PSScriptRoot 'OperatingMode.ps1')
+. (Join-Path $PSScriptRoot 'HybridRuntime.ps1')
 
 function Write-SmpJson {
     param([string]$Path,$Value,[string]$InstallRoot)
@@ -96,6 +98,7 @@ function Restore-SmpPendingOwnership {
     $pending=@($Owner.Entries|Where-Object {
         (Get-LrProperty $_ 'Verified') -eq $false -and (Get-LrProperty $_ 'Origin') -ceq 'pending-explicit-load'
     })
+    if((Get-LrProperty $Pool 'OperatingMode') -ceq 'HybridClient'){return} # Remote pending loads are verified by the bound-device controller.
     if(-not $pending.Count){return}
     $loaded=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory)
     foreach($entry in $pending){
@@ -210,6 +213,17 @@ function Get-SmpOwnedLoaded {
     $watch=[Diagnostics.Stopwatch]::StartNew()
     while($true){
         $loaded=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory)
+        if((Get-LrProperty $Pool 'OperatingMode') -ceq 'HybridClient'){
+            foreach($remote in @($loaded|Where-Object {$null -ne (Get-LrProperty $_ 'deviceIdentifier' '__unknown__')})){
+                $device=Get-LrProperty $remote 'deviceIdentifier' '__unknown__'
+                if($device -cne $Pool.RemoteDeviceIdentifier -and $device -cne '__unknown__' -and -not @($Pool.Profiles|Where-Object {$_.InstanceId -ceq $remote.identifier}).Count){continue}
+                $profiles=@($Pool.Profiles|Where-Object {$_.InstanceId -ceq $remote.identifier -and $_.ModelPath -ceq $remote.path})
+                $owned=@($Owner.Entries|Where-Object {$_.InstanceId -ceq $remote.identifier -and $_.ModelPath -ceq $remote.path -and $_.Verified -eq $true})
+                if((Get-LrProperty $remote 'deviceIdentifier' '__unknown__') -cne $Pool.RemoteDeviceIdentifier -or $profiles.Count -ne 1 -or $owned.Count -ne 1){throw 'An unverified remote instance blocks local embedding changes.'}
+            }
+            $loaded=@($loaded|Where-Object {$null -eq (Get-LrProperty $_ 'deviceIdentifier' '__unknown__')})
+            foreach($local in $loaded){if(-not(Test-ShadowOwnedClientEmbedding -Pool $Pool -Owner $Owner -Instance $local)){throw 'HybridClient local model is not its verified CPU embedding instance.'}}
+        }
         $embeddingId='shadow-'+$Owner.OwnerId+'-embedding'
         if(@($loaded|Where-Object {(Get-LrProperty $_ 'identifier') -ceq $embeddingId}).Count -gt 1){
             throw 'Multiple instances use the managed embedding identifier. No instance will be changed.'
@@ -529,6 +543,7 @@ function Configure-LocalModelPool {
 function Switch-ShadowLocalModel {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$InstallRoot,[ValidateSet('coder','coder-high','coder-fast','review','fast')][string]$Alias='coder-high')
+    if((Get-ShadowOperatingMode $InstallRoot) -eq 'HybridClient'){return Switch-ShadowRemoteModel -InstallRoot $InstallRoot -Alias $Alias}
     $lock=Enter-SmpLock -InstallRoot $InstallRoot
     try {
         $pool=Get-Content -LiteralPath (Join-Path $InstallRoot 'runtime/model-pool.json') -Raw|ConvertFrom-Json
@@ -590,6 +605,11 @@ function Start-LocalModelPool {
     param([Parameter(Mandatory)][string]$InstallRoot)
     $pool=Get-Content -LiteralPath (Join-Path $InstallRoot 'runtime/model-pool.json') -Raw|ConvertFrom-Json
     Assert-SmpPool -Pool $pool -RequireReady
+    if((Get-ShadowOperatingMode $InstallRoot) -eq 'HybridClient'){
+        $null=Switch-ShadowRemoteModel -InstallRoot $InstallRoot -Alias $pool.PrimaryAlias
+        return $pool
+    }
+    $null=Assert-ShadowLinkDisabled -LmsPath $pool.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
     $lock=Enter-SmpLock -InstallRoot $InstallRoot
     try {
         $owner=Get-SmpOwner -InstallRoot $InstallRoot
@@ -674,7 +694,7 @@ function Start-ShadowEmbeddingModel {
         if(-not $instances.Count){
             $estimate=Invoke-LrNative -FilePath $Pool.LmsPath -Arguments @('load',$path,'--exact','--local','--context-length','2048','--gpu','off','--estimate-only','--yes') -LogDirectory $logs
             $text=$estimate.Stdout+"`n"+$estimate.Stderr
-            $hardware=Get-LocalNvidiaGpu -LogDirectory $logs
+            $hardware=Get-ShadowEmbeddingHardware -Pool $Pool -LogDirectory $logs
             $memoryCheck=Get-SmpEmbeddingMemoryCheck -EstimateText $text -FreeRamBytes $hardware.FreeRamBytes -ModelSizeBytes $file.Size
             $fitMessage="CPU embedding RAM fit: estimate $($memoryCheck.EstimatedBytes) bytes, load budget $($memoryCheck.BudgetBytes) bytes, available $($memoryCheck.AvailableRamBytes) bytes, reserve $($memoryCheck.ReserveBytes) bytes; confidence low: $($memoryCheck.LowConfidence); LM Studio guardrails: $($memoryCheck.Guardrails)."
             if($memoryCheck.BlockingReasons.Count){
@@ -718,7 +738,7 @@ function Start-ShadowEmbeddingModel {
             throw 'Loaded embedding instance is not uniquely verified. It remains unchanged.'
         }
         if($loadedHere -and $memoryCheck.ConservativeTrial -and -not $reserveOverride){
-            $memoryCheck.AvailableAfterLoadBytes=[long](Get-LocalNvidiaGpu -LogDirectory $logs).FreeRamBytes
+            $memoryCheck.AvailableAfterLoadBytes=[long](Get-ShadowEmbeddingHardware -Pool $Pool -LogDirectory $logs).FreeRamBytes
             if($memoryCheck.AvailableAfterLoadBytes -lt 3GB){
                 Remove-SmpIdleEmbeddingInstance -Pool $Pool -Owner $owner -InstanceId $id -ModelPath $path -LogDirectory $logs
                 $error=[InvalidOperationException]::new('CPU embedding load left less than 3 GiB available RAM. The newly loaded embedding was unloaded; coding models remain unchanged.')
@@ -757,7 +777,7 @@ function Start-ShadowEmbeddingModel {
             }
         } catch {$inferenceError=$_.Exception}
         if($loadedHere -and $memoryCheck.ConservativeTrial -and -not $reserveOverride){
-            $memoryCheck.AvailableAfterInferenceBytes=[long](Get-LocalNvidiaGpu -LogDirectory $logs).FreeRamBytes
+            $memoryCheck.AvailableAfterInferenceBytes=[long](Get-ShadowEmbeddingHardware -Pool $Pool -LogDirectory $logs).FreeRamBytes
             if($memoryCheck.AvailableAfterInferenceBytes -lt 3GB){
                 Remove-SmpIdleEmbeddingInstance -Pool $Pool -Owner $owner -InstanceId $id -ModelPath $path -LogDirectory $logs
                 if($inferenceError -and $inferenceError.Data['ShadowAuthenticationFailure']){throw $inferenceError}
@@ -775,6 +795,17 @@ function Start-ShadowEmbeddingModel {
         }
         return [pscustomobject]@{Status='Ready';InstanceId=$id;ModelPath=$path;Dimension=768;Device='CPU';SmokeTest='Passed';ReserveOverride=$reserveOverride;MemoryCheck=$memoryCheck}
     } finally {$lock.Dispose()}
+}
+
+function Get-ShadowEmbeddingHardware {
+    param($Pool,[string]$LogDirectory)
+    if((Get-LrProperty $Pool 'OperatingMode') -ceq 'HybridClient'){
+        $system=Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 10 -ErrorAction Stop
+        $free=[long]$system.FreePhysicalMemory*1KB
+        if($free -le 0){throw 'Client RAM availability could not be verified for CPU embeddings.'}
+        return [pscustomobject]@{FreeRamBytes=$free}
+    }
+    return Get-LocalNvidiaGpu -LogDirectory $LogDirectory
 }
 
 function Initialize-ShadowEmbeddingModel {
