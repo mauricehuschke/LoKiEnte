@@ -17,6 +17,10 @@ Fork von LoKiEnte anpassen. Für Installation und Nutzung dient die Haupt-README
   Werkzeugupdates die rechnerweite Startsperre beachten. Siehe
   [Hybridanleitung](../usage/hybrid-modes.de.md). Die Hybridvarianten erst nach
   erfolgreicher Zielabnahme auf beiden PCs veröffentlichen.
+- `HybridManifest.ps1` wird von Laufzeit und eingebettetem Bootstrap gemeinsam
+  genutzt, einschließlich Windows PowerShell 5.1. Client Configure verwendet einen
+  ausdrücklichen Manifestpfad, sonst `hybrid-host.json` neben dem Installer, danach
+  einen gespeicherten Pfad. Hostidentität und Modellprofile werden vor Werkzeugänderungen geprüft.
 - `scripts/Build-Logo.ps1` und `assets/`: Logo-Original und abgeleitete Bilder.
 - `README.md` / `README.de.md`: Installation und tägliche Nutzung.
 - `Quellpaket/README.md`: detailliertes Provisionierungsverhalten; wird mit dem Paket installiert.

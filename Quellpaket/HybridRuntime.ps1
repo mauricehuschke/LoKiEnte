@@ -1,6 +1,7 @@
 # LM Link adapter. The local model controller keeps its strict --local contract.
 # CLI contract: lmstudio-ai/lms src/subcommands/{load,list,link/status}.ts.
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'HybridManifest.ps1')
 
 function Enable-ShadowHybridLink {
     param([string]$LmsPath,[string]$LogDirectory,[ValidateRange(1,60)][int]$Attempts=15)
@@ -59,33 +60,6 @@ function Assert-ShadowLinkPeer {
         $error.Data['ShadowHybridFailure']='remote_offline';throw $error
     }
     return $peers[0]
-}
-
-function Read-ShadowHybridManifest {
-    param([string]$Path,[string]$DeviceIdentifier)
-    $manifest=Get-Content -LiteralPath $Path -Raw|ConvertFrom-Json -ErrorAction Stop
-    if($manifest.schema -ne 1 -or $manifest.kind -cne 'lokiente-hybrid-host' -or $manifest.mode -cne 'HybridRemote' -or
-       -not $DeviceIdentifier -or $manifest.deviceIdentifier -cne $DeviceIdentifier -or $manifest.installationId -cnotmatch '^[a-f0-9]{32}$' -or $manifest.profiles -isnot [array]){
-        throw 'Hybrid host manifest does not match the selected LM Link device.'
-    }
-    $aliases=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    foreach($profile in $manifest.profiles){
-        if($profile.Alias -cnotin @('coder','coder-high','coder-fast','review','fast') -or -not $aliases.Add([string]$profile.Alias) -or
-           -not $profile.ModelPath -or -not $profile.ModelKey -or ($profile.ContextLength -isnot [long] -and $profile.ContextLength -isnot [int]) -or
-           ($profile.OutputLimit -isnot [long] -and $profile.OutputLimit -isnot [int]) -or
-           $profile.ContextLength -lt 8192 -or $profile.ContextLength -gt 65536 -or $profile.OutputLimit -lt 1 -or $profile.OutputLimit -ge $profile.ContextLength -or
-           $profile.VerificationState -cne 'Verified' -or $profile.GpuOffload -cnotin @('max','0.8','0.6')){
-            throw 'The host manifest contains an invalid or unverified model profile.'
-        }
-        foreach($check in @('Chat','ToolCall','ToolResultRoundTrip')){if((Get-LrProperty $profile.SmokeTests $check) -cne 'Passed'){throw 'The host model has not passed its inference checks.'}}
-    }
-    if(-not $aliases.Contains('review') -or (-not $aliases.Contains('coder') -and (-not $aliases.Contains('coder-high') -or -not $aliases.Contains('coder-fast')))){
-        throw 'The host manifest has no complete coding/review pool.'
-    }
-    if(($aliases.Contains('coder') -and ($aliases.Contains('coder-high') -or $aliases.Contains('coder-fast'))) -or
-       $manifest.primaryAlias -cnotin @('coder','coder-high') -or -not $aliases.Contains([string]$manifest.primaryAlias) -or
-       @($manifest.profiles.ContextLength|Select-Object -Unique).Count -ne 1){throw 'The host manifest has inconsistent role or context limits.'}
-    return $manifest
 }
 
 function Get-ShadowHybridHostProfiles {

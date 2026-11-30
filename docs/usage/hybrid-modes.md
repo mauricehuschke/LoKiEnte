@@ -33,7 +33,19 @@ old reservation. Concurrent starts are serialized. Unreadable process evidence,
 inaccessible coordination state and corrupt state block a start. Nothing is killed
 to make room. An enabled LM Link also blocks Local model startup and Configure.
 
-## Prepare the GPU machine
+## Installation path 1: Local — one PC
+
+Local is the alternative to the two-machine hybrid setup. From its installation
+directory run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -RunAcceptanceTest
+```
+
+**Hybrid order: provision/start Remote, transfer its manifest, then provision Client.**
+For normal use start host before client; stop client before host.
+
+## Installation path 2: HybridRemote — prepare and start the GPU host first
 
 Keep LM Link disabled while provisioning and running the local host acceptance:
 
@@ -57,16 +69,25 @@ picker. The host reservation remains active until an explicit successful stop,
 including when a connection attempt needs manual login or access repair.
 Starting an already active host again preserves connected clients and their models.
 
-## Prepare the development machine
+## Installation path 3: HybridClient — only after the host is ready
 
-Install/initialize LM Studio on this machine. Sign in and link
-both devices. Copy the host's `hybrid-host.json` to this PC through your usual file
-transfer method. LM Link model sharing does not transfer LoKiEnte project files or
-this manifest. Use the exact device identifier recorded in the manifest:
+Keep the Remote host running. Install/initialize LM Studio on the development
+machine and complete account/device pairing. Transfer the exported `hybrid-host.json`
+and place it **beside `Provision-LoKiEnte-HybridClient.ps1`**. The installer reads
+the device identifier automatically; opening the JSON is unnecessary. LM Link
+does not transfer this file or your projects. Run:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier 'device-identifier-from-host-manifest' -RemoteManifestPath C:\Transfers\hybrid-host.json -IndexingMode Off -SilentMode -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -SilentMode -RunAcceptanceTest
 ```
+
+For a file elsewhere, add `-RemoteManifestPath 'C:\Transfers\hybrid-host.json'`.
+An explicit path wins over the adjacent file, which wins over a saved path.
+Relative explicit paths use the current PowerShell directory. Missing/invalid
+selected files stop without falling back to another file. Saved device bindings
+remain checked. An intentional device change also requires
+`-RemoteDeviceIdentifier` with the new identifier.
+
 
 The client uses the manifest's already verified host model choices. It does not
 require a local NVIDIA GPU, download local coding models or calculate model
@@ -96,6 +117,14 @@ Because the current `lms load --exact` selects the first matching file path acro
 devices, an identical path on multiple devices is rejected before loading. Remove
 that ambiguity explicitly; the preferred-device setting alone cannot resolve it
 safely for this CLI path.
+
+## Updates and the manifest
+
+Keep `hybrid-host.json` beside the client installer when replacing the installer
+and checksum. Configure validates it again and saves the resolved path/device;
+Keep reuses verified saved model configuration without reading a new manifest.
+After host model changes, stop client then host, configure/start Remote first,
+transfer its new manifest and configure Client afterwards.
 
 ## Stop before changing modes
 

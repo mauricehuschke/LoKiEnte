@@ -61,6 +61,9 @@ foreach($role in @('Local','HybridRemote','HybridClient')){
     $guard=[regex]::Match($scriptText,'(?ms)^# BEGIN OPERATING MODE GUARD\r?\n(.*?)\r?\n# END OPERATING MODE GUARD').Groups[1].Value.Replace("`r`n","`n")
     $source=[IO.File]::ReadAllText((Join-Path $RepositoryRoot 'Quellpaket/OperatingMode.ps1')).Replace("`r`n","`n")
     if($guard -cne $source){throw 'Bootstrap and runtime must use the same exclusion code.'};$checks++
+    $manifestGuard=[regex]::Match($scriptText,'(?ms)^# BEGIN HYBRID MANIFEST PREFLIGHT\r?\n(.*?)\r?\n# END HYBRID MANIFEST PREFLIGHT').Groups[1].Value.Replace("`r`n","`n")
+    $manifestSource=[IO.File]::ReadAllText((Join-Path $RepositoryRoot 'Quellpaket/HybridManifest.ps1')).Replace("`r`n","`n")
+    if($manifestGuard -cne $manifestSource){throw 'Bootstrap and runtime must use the same manifest preflight.'};$checks++
 }
 }finally{
     $resolved=[IO.Path]::GetFullPath($testRoot)

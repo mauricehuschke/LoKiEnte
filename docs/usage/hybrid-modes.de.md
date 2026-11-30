@@ -35,7 +35,19 @@ Prozessdaten, unzugängliche oder beschädigte Koordinationsdaten verhindern den
 Es werden keine Prozesse beendet, um Platz zu schaffen. Aktiviertes LM Link
 verhindert außerdem lokalen Modellstart und Configure.
 
-## GPU-PC vorbereiten
+## Installationsweg 1: Local — ein PC
+
+Local ist die Alternative zum Hybridbetrieb mit zwei Rechnern. Im gewünschten
+Installationsverzeichnis ausführen:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -RunAcceptanceTest
+```
+
+**Hybridreihenfolge: Remote provisionieren/starten, Manifest übertragen, dann Client provisionieren.**
+Im Alltag zuerst Host, danach Client starten; zuerst Client, danach Host stoppen.
+
+## Installationsweg 2: HybridRemote — zuerst den GPU-Host einrichten und starten
 
 LM Link bleibt während Provisionierung und lokaler Host-Abnahme deaktiviert:
 
@@ -61,17 +73,25 @@ Die Hostreservierung bleibt bis zum ausdrücklichen erfolgreichen Stopp bestehen
 auch wenn für eine Verbindung zunächst Anmeldung oder Zugangsreparatur nötig ist.
 Ein erneuter Start des aktiven Hosts erhält verbundene Clients und ihre Modelle.
 
-## Entwicklungs-PC vorbereiten
+## Installationsweg 3: HybridClient — erst nach dem bereiten Host
 
-Installiere/initialisiere LM Studio auf diesem PC. Melde dich
-an und kopple beide Geräte. Übertrage `hybrid-host.json` mit deinem üblichen
-Dateitransfer auf den Client. Die Modellfreigabe über LM Link überträgt weder
-LoKiEnte-Projektdateien noch dieses Manifest. Verwende die genaue Gerätekennung
-aus dem Manifest:
+Lass den Remote-Host laufen. Installiere/initialisiere LM Studio auf dem Entwicklungs-PC
+und schließe Anmeldung/Gerätekopplung ab. Übertrage die erzeugte `hybrid-host.json`
+auf deinem üblichen Weg und lege sie **neben `Provision-LoKiEnte-HybridClient.ps1`**.
+Der Installer liest die Gerätekennung automatisch; du musst die JSON nicht öffnen.
+LM Link überträgt diese Datei und deine Projekte nicht. Starte:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier 'Geraetekennung-aus-dem-Hostmanifest' -RemoteManifestPath C:\Transfers\hybrid-host.json -IndexingMode Off -SilentMode -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -SilentMode -RunAcceptanceTest
 ```
+
+Liegt die Datei woanders, ergänze `-RemoteManifestPath 'C:\Transfers\hybrid-host.json'`.
+Ein ausdrücklicher Pfad hat Vorrang vor der danebenliegenden Datei, diese vor einem
+gespeicherten Pfad. Relative ausdrückliche Pfade gelten ab dem aktuellen PowerShell-
+Verzeichnis. Fehlende/ungültige gewählte Dateien stoppen, ohne auf andere Dateien
+auszuweichen. Gespeicherte Gerätebindungen bleiben geprüft. Für einen bewussten
+Gerätewechsel zusätzlich `-RemoteDeviceIdentifier` mit der neuen Kennung angeben.
+
 
 Der Client übernimmt die bereits geprüfte Modellauswahl des Hosts. Er benötigt
 keine lokale NVIDIA-GPU, lädt keine lokalen Codingmodelle herunter und berechnet
@@ -102,6 +122,14 @@ oder fremde Instanzen führen zum Abbruch. Da `lms load --exact` bei identischen
 Dateipfaden über mehrere Geräte den ersten Treffer lädt, wird diese Mehrdeutigkeit
 vor dem Laden abgelehnt. Beseitige sie ausdrücklich; das bevorzugte Gerät allein
 behebt sie für diesen CLI-Pfad nicht zuverlässig.
+
+## Updates und Manifest
+
+Lass `hybrid-host.json` beim Ersetzen von Client-Installer und Prüfsumme daneben
+liegen. Configure prüft sie erneut und speichert aufgelösten Pfad/Gerätekennung;
+Keep verwendet die geprüfte gespeicherte Modellkonfiguration ohne neues Manifest.
+Nach Hostmodelländerungen Client und danach Host stoppen, zuerst Remote
+konfigurieren/starten, Manifest neu übertragen und anschließend Client konfigurieren.
 
 ## Vor dem Moduswechsel stoppen
 

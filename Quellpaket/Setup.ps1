@@ -55,6 +55,22 @@ $PSNativeCommandUseErrorActionPreference=$false
 . (Join-Path $PSScriptRoot 'DesktopRunner.ps1')
 . (Join-Path $PSScriptRoot 'OperatingMode.ps1')
 . (Join-Path $PSScriptRoot 'HybridRuntime.ps1')
+if($OperatingMode -eq 'HybridClient' -and $ModelAction -eq 'Configure'){
+    foreach($name in @('RemoteManifestPath','RemoteDeviceIdentifier')){
+        if($PSBoundParameters.ContainsKey($name) -and [string]::IsNullOrWhiteSpace([string]$PSBoundParameters[$name])){throw "$name cannot be empty when explicitly supplied."}
+    }
+    $savedOptionsPath=Join-Path $InstallRoot 'provisioning-options.json'
+    $savedManifestPath='';$savedDevice=''
+    if(Test-Path -LiteralPath $savedOptionsPath -PathType Leaf){
+        $savedOptions=Get-Content -LiteralPath $savedOptionsPath -Raw|ConvertFrom-Json
+        if($savedOptions.PSObject.Properties['RemoteManifestPath']){$savedManifestPath=[string]$savedOptions.RemoteManifestPath}
+        if($savedOptions.PSObject.Properties['RemoteDeviceIdentifier']){$savedDevice=[string]$savedOptions.RemoteDeviceIdentifier}
+    }
+    $boundDevice=if($RemoteDeviceIdentifier){$RemoteDeviceIdentifier}else{$savedDevice}
+    $binding=Resolve-ShadowHybridClientManifest -ManifestPath $RemoteManifestPath -InstallerDirectory $InstallRoot -SavedManifestPath $savedManifestPath -DeviceIdentifier $boundDevice
+    $RemoteManifestPath=$binding.ManifestPath
+    $RemoteDeviceIdentifier=$binding.DeviceIdentifier
+}
 Initialize-ShadowToolchainLogging -InstallRoot $InstallRoot
 
 function New-ShadowWelcomeTestProject {

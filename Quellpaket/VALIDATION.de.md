@@ -2,6 +2,24 @@
 
 [English](VALIDATION.md)
 
+## Manifesterkennung und Installationswege - Paket 2026.11.30.4
+
+Beide Fassungen von Haupt-, Paket- und Nutzungsanleitungen unterscheiden Local,
+zuerst Remote und danach Client bei aktivem Host. Client Configure verwendet einen
+ausdrücklichen `-RemoteManifestPath` oder findet `hybrid-host.json` neben seinem
+Installer, vor einem älteren gespeicherten Pfad. Die Gerätekennung wird gelesen
+und gegen gespeicherte/ausdrückliche Bindungen geprüft. Keep verwendet gespeicherte
+Laufzeitkonfiguration ohne neues Manifest; geänderte ausdrückliche Hostangaben
+verlangen Configure. Installerupdates erhalten das danebenliegende Manifest.
+
+`HybridManifest.ps1` stellt dem Bootstrap unter Windows PowerShell 5.1 und
+Setup/Laufzeit unter PowerShell 7 dieselbe vollständige Manifestvorprüfung bereit.
+Ungültige Eingaben werden vor Werkzeug-/Modelländerungen abgelehnt.
+`Test-HybridManifest.ps1` prüft Pfadvorrang, gespeicherte Pfade, Gerätewahl,
+ungültige/ungeprüfte Daten, Keep und die tatsächliche Auswahl im erzeugten Bootstrap.
+Installertests prüfen Quellgleichheit, eingebettete Bytes und Prüfsummen.
+Echte Zwei-PC-/GPU-/Kilo-Abnahme bleibt separat erforderlich.
+
 ## Provisionierung im aktuellen Verzeichnis - Paket 2026.11.30.3
 
 Alle drei eigenständigen Installer und `Provision-Run.ps1` verwenden standardmäßig

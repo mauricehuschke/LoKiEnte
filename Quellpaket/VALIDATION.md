@@ -2,6 +2,23 @@
 
 [Deutsch](VALIDATION.de.md)
 
+## Manifest discovery and installation paths - package 2026.11.30.4
+
+The paired main/package/usage guides distinguish Local, Remote first and Client
+after the host is active. Client Configure accepts an explicit `-RemoteManifestPath`
+or discovers `hybrid-host.json` beside its installer, ahead of an older saved path.
+It derives the device identifier and preserves checks against saved/explicit
+bindings. Keep reuses its saved runtime without requiring a new manifest; changed
+explicit host inputs require Configure. Updating an installer preserves the
+adjacent manifest.
+
+`HybridManifest.ps1` supplies the same complete manifest preflight to Windows
+PowerShell 5.1 bootstrap and PowerShell 7 setup/runtime. Invalid input is rejected
+before prerequisite/model mutations. `Test-HybridManifest.ps1` covers path
+precedence, saved-path reuse, device selection, malformed/unverified data, Keep
+and the actual generated bootstrap selection. Installer tests verify shared code
+parity, embedded bytes and checksums. Real two-PC/GPU/Kilo acceptance remains separate.
+
 ## Current-directory provisioning - package 2026.11.30.3
 
 All three standalone installers and `Provision-Run.ps1` now default to the current

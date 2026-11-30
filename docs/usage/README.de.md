@@ -582,6 +582,8 @@ Setup-Parameter.
 | Parameter | Standard / zulässige Werte | Wirkung |
 |---|---|---|
 | `-InstallRoot` | Aktuelles PowerShell-Arbeitsverzeichnis; nicht leer | LoKiEnte-Installationsordner. Beim Update denselben Ordner verwenden. Basisprogramme und LM-Studio-Modelle behalten ihre eigenen Speicherorte. |
+| `-RemoteManifestPath` | Optional; HybridClient Configure | Ausdrücklicher Hostmanifestpfad; sonst `hybrid-host.json` neben dem Client-Installer, danach gespeicherter Pfad. Relative Pfade gelten ab dem aktuellen Verzeichnis. |
+| `-RemoteDeviceIdentifier` | Optional; HybridClient | Bei Ersteinrichtung aus dem Manifest gelesen; gegen gespeicherte Bindung geprüft. Neue Kennung für einen bewussten Hostwechsel ausdrücklich angeben. |
 | `-AuditOnly` | Schalter | Prüft Hardware, Werkzeuge, lokale Zustände und Online-Metadaten ohne Installation oder Modelldownload. Werkzeuge können eigene Logs/Caches schreiben oder Dienste initialisieren. Kein Provisionierungslauf. |
 | `-ModelMode` | `Dual`; `Single` oder `Dual` | Dual: Rollenmodellpool mit Router und optionaler lokaler Indexierung. Modelle werden kontrolliert nacheinander verwendet; der Name bedeutet nicht zwei gleichzeitig geladene Codingmodelle. Single: ein Codingmodell, derzeit ohne eingerichtete semantische Indexierung. |
 | `-IndexingMode` | `Off`; `Off`, `OnDemand`, `Automatic` | Startart der Indizierung. Ohne Angabe erscheint im Dual-Modus ein Menü mit Vorgabe Off, auch bei Updates. Single unterstützt nur Off. |

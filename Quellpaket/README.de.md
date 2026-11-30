@@ -6,7 +6,7 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.11.30.3 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.11.30.4 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 ## Erstinstallation und erneute Provisionierung
 
@@ -22,6 +22,27 @@ ohne lokale GPU-Pflicht oder lokalen Fallback. Optionale OnDemand-/Automatic-
 Indexierung verwendet geprüfte CPU-Embeddings mit RAM-Prüfung auf dem Client.
 Einrichtung und Grenzen beschreibt `docs/usage/hybrid-modes.de.md` im Repository;
 die englische Fassung liegt daneben.
+
+#### Installationsweg 1: Local
+
+`Provision-LoKiEnte.ps1` richtet Entwicklung und Inferenz auf einem PC ein.
+
+#### Installationsweg 2: HybridRemote — zuerst
+
+Mit `Provision-LoKiEnte-HybridRemote.ps1` provisionieren, Abnahme abschließen,
+Testfenster schließen und Host starten. Er exportiert `hybrid-host.json`. Lass ihn laufen.
+
+#### Installationsweg 3: HybridClient — nach dem Host
+
+Die exportierte `hybrid-host.json` neben `Provision-LoKiEnte-HybridClient.ps1` legen
+und Client Configure starten. Alternativ `-RemoteManifestPath` mit absolutem oder
+zum aktuellen Verzeichnis relativem Pfad angeben. Die Gerätekennung wird automatisch
+gelesen; eine gespeicherte Bindung bleibt geprüft. Ausdrücklicher Pfad hat Vorrang
+vor danebenliegender Datei, diese vor gespeichertem Pfad. Client-Installer und
+Prüfsumme ersetzen, ohne das danebenliegende Manifest zu entfernen. Keep braucht
+kein neues Manifest; nach Hostmodelländerungen vor Client Configure neu exportieren
+und übertragen. Alle Provisionierungsbefehle verwenden `-InstallRoot (Get-Location).Path`.
+
 
 
 Der lokale Modellrouter läuft als unsichtbarer Node-Prozess. Gelöschte

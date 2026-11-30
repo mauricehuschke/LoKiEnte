@@ -1,5 +1,11 @@
 # LoKiEnte — local AI development with VS Code, Kilo and LM Studio
 
+<p>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" title="Provision-LoKiEnte.ps1"><img src="assets/badge-windows-download.svg" alt="Latest Local installer" height="26"></a>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte-HybridRemote.ps1" title="Provision-LoKiEnte-HybridRemote.ps1"><img src="assets/badge-hybrid-remote-download.svg" alt="Latest HybridRemote installer" height="26"></a>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte-HybridClient.ps1" title="Provision-LoKiEnte-HybridClient.ps1"><img src="assets/badge-hybrid-client-download.svg" alt="Latest HybridClient installer" height="26"></a>
+</p>
+
 [Deutsch](README.de.md)
 
 [Local and hybrid operating modes](docs/usage/hybrid-modes.md): separate installers,
@@ -101,46 +107,78 @@ guides are available; third-party programs follow their own locale.
 
 These files belong to this branch; hybrid target acceptance is still required
 before release. Use the matching `.sha256` file for each installer.
-Open PowerShell **in the desired installation directory** and place the chosen
-installer there. Every command below explicitly installs into the current working
-directory using `-InstallRoot (Get-Location).Path`. This is also the default for
-all three installers when the option is omitted, even if the PS1 is stored elsewhere.
-For updates, open the existing installation directory. Use separate directories
-for Local and HybridRemote on the GPU PC; **only one may run at a time**.
+Open PowerShell **in the desired installation directory**. Every command below
+explicitly uses `-InstallRoot (Get-Location).Path`; this is also the default for
+all three installers, even if the PS1 is stored elsewhere. For updates, open the
+existing installation directory. Local and HybridRemote on the GPU PC need
+separate directories; **only one installation may run at a time**.
 
-Local:
+**Hybrid order: provision Remote → start Remote → transfer the manifest → provision Client.**
+Local is the alternative for one PC. For everyday hybrid use, start the host before
+the client; stop the client before the host.
+
+#### Installation path 1: Local — everything on one PC
+
+Place the Local installer in the desired directory and run:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
-HybridRemote, on the GPU host with LM Link initially disabled:
+#### Installation path 2: HybridRemote — prepare and start the GPU host first
+
+On the GPU PC, with LM Link initially disabled:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
-Then close the host's acceptance window, start **LoKiEnte HybridRemote**, pair
-LM Link and transfer the exported `hybrid-host.json` to the development PC.
-HybridClient, in its installation directory on that PC:
+Complete acceptance, close its VS Code window and start **LoKiEnte HybridRemote**
+or run this from the host installation directory:
 
 ```powershell
-$manifestPath = 'C:\Transfers\hybrid-host.json' # Location of the transferred host manifest
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+pwsh -NoProfile -File .\app\Start-LocalAI.ps1
 ```
 
-The client uses the host's verified models. Account pairing, Workspace Trust and
-the visible Kilo response still require your input/observation.
+Complete any required LM Link sign-in. The active host exports `hybrid-host.json`
+in its installation directory. **Keep the host running before continuing on the client.**
+
+#### Installation path 3: HybridClient — continue after the host is ready
+
+Transfer the host's `hybrid-host.json` and place it **in the same directory as
+`Provision-LoKiEnte-HybridClient.ps1`** on the development PC. Complete LM Studio
+first-run setup and LM Link pairing when requested. Run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+The installer finds the adjacent manifest automatically and reads the device
+identifier from it. You do not need to open the JSON or copy its identifier.
+If the file is stored elsewhere, specify its path instead:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -RemoteManifestPath 'C:\Transfers\hybrid-host.json' -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+An explicit path takes priority over an adjacent file. Relative explicit paths
+are relative to the current PowerShell directory. An existing device binding is
+checked; an intentional host change also requires `-RemoteDeviceIdentifier` with
+the new device identifier. Invalid or mismatched files stop configuration.
+
+#### Hybrid updates: keep the order and reuse the manifest
+
+Replace the installer and its checksum in the existing installation directory.
+A manifest beside the client installer remains usable after replacement. Configure
+prefers an explicit path, then the adjacent file, then the saved path. Keep reuses
+the saved model configuration without requiring a new manifest. After changing
+the host's models, stop client then host, configure/start the host, transfer its
+newly exported manifest and run client Configure again. Account pairing, Workspace
+Trust and visible Kilo completion still require your input/observation.
 [Setup, stopping and switching modes](docs/usage/hybrid-modes.md) ·
 [Ordered target tests](docs/usage/hybrid-tests.md).
 
 ### Quick install: latest release
-
-<p>
-  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1"><img src="assets/badge-windows-download.svg" alt="Latest Windows installer"></a>
-  <a href="docs/usage/README.md#quick-install-latest-release"><img src="assets/badge-provisioning.svg" alt="Detailed provisioning guide"></a>
-</p>
 
 1. Download [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
    and its [SHA-256 file](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)

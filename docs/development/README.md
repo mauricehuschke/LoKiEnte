@@ -17,6 +17,10 @@ LoKiEnte. To install and use it, start with the main README.
   upgrades cannot bypass machine-wide mode exclusion. See the
   [hybrid usage guide](../usage/hybrid-modes.md). Do not publish the hybrid variants
   before target acceptance on both PCs.
+- `HybridManifest.ps1` is shared by the runtime and embedded bootstrap, including
+  Windows PowerShell 5.1. Client Configure resolves an explicit manifest path,
+  then `hybrid-host.json` beside the installer, then a saved path; host identity
+  and model-profile validation run before prerequisite changes.
 - `scripts/Build-Logo.ps1` and `assets/`: branding source and derived images.
 - `README.md` / `README.de.md`: installation and everyday use.
 - `Quellpaket/README.md`: detailed provisioning behavior; also deployed with the package.

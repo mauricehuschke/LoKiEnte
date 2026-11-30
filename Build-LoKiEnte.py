@@ -36,7 +36,7 @@ def main():
         if file.is_file():
             files[file.relative_to(source).as_posix()] = file.read_bytes()
     required = {
-        "OperatingMode.ps1", "HybridRuntime.ps1", "Stop-LoKiEnte.ps1",
+        "OperatingMode.ps1", "HybridManifest.ps1", "HybridRuntime.ps1", "Stop-LoKiEnte.ps1",
         "assets/lokiente.ico", "Setup.ps1", "Start-LocalAI.ps1", "Invoke-SetupRequest.ps1",
         "UpdatePolicy.ps1", "DependencyVersions.ps1", "Indexing.ps1", "VsCodeProfile.ps1", "vscode-startup/package.json", "vscode-startup/extension.cjs",
         "vscode-startup/sync-guide.cjs", "vscode-startup/security-view.cjs",
@@ -78,6 +78,14 @@ def main():
             raise RuntimeError("Installer must contain exactly one operating-mode guard")
     else:
         script = script.replace("$bundleVersion=", guard + "$bundleVersion=", 1)
+    manifest_source = files["HybridManifest.ps1"].decode("utf-8-sig").replace("\r\n", "\n")
+    manifest_guard = "# BEGIN HYBRID MANIFEST PREFLIGHT\n" + manifest_source + "\n# END HYBRID MANIFEST PREFLIGHT\n"
+    if "# BEGIN HYBRID MANIFEST PREFLIGHT" in script:
+        script, count = re.subn(r"(?ms)^# BEGIN HYBRID MANIFEST PREFLIGHT\n.*?^# END HYBRID MANIFEST PREFLIGHT\n", lambda _: manifest_guard, script)
+        if count != 1:
+            raise RuntimeError("Installer must contain exactly one hybrid manifest preflight")
+    else:
+        script = script.replace("$bundleVersion=", manifest_guard + "$bundleVersion=", 1)
     replacements = {
         r"(?m)^(\$bundleVersion=)'[^']+'": f"'{args.version}'",
         r"(?m)^(\$payloadSha256=)'[a-f0-9]{64}'": f"'{digest}'",

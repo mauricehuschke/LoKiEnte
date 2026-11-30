@@ -6,7 +6,7 @@ Diese Reihenfolge prüft zuerst den GPU-PC allein und erst danach das Zusammensp
 GPU-PC: `D:\LoKi` und `D:\LoKi-HybridRemote`. Entwicklungs-PC: `D:\LoKi-HybridClient`.
 Die Pfade sind Beispiele; eine bestehende Local-Installation wird weiterverwendet.
 Keine Modellverzeichnisse oder Benutzerdaten löschen. Kein Docker/Hyper-V nötig.
-Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.3` stammen.
+Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.4` stammen.
 
 ## Reihenfolge und Soll-Ergebnisse
 
@@ -68,14 +68,18 @@ Schritt 05, nach Schließen des Abnahmefensters:
 pwsh -NoProfile -File D:\LoKi-HybridRemote\app\Start-LocalAI.ps1
 ```
 
-Übertrage danach `D:\LoKi-HybridRemote\hybrid-host.json` auf den Client.
-Client, Schritt 07, hier mit `C:\Transfers\hybrid-host.json`:
+Lass den Host laufen. Übertrage `D:\LoKi-HybridRemote\hybrid-host.json` neben
+`Provision-LoKiEnte-HybridClient.ps1` auf den Client. Client, Schritt 07:
 
 ```powershell
-$manifestPath = 'C:\Transfers\hybrid-host.json'
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
+
+Prüfe Client Configure auch mit externem `-RemoteManifestPath 'C:\Transfers\hybrid-host.json'`
+ohne ausdrückliche Gerätekennung: ausdrücklicher Pfad vor danebenliegender Datei,
+diese vor altem gespeichertem Pfad, gespeicherter Pfad ohne danebenliegende Datei.
+Ungültige gewählte Dateien oder abweichende gespeicherte Gerätekennung müssen vor
+Modelländerungen stoppen.
 
 Normaler Stopp und Wechsel, Schritt 09:
 

@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.11.30.3 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.11.30.4 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 ## Fresh installation and reprovisioning
 
@@ -17,6 +17,27 @@ host manifest and verifies every remote model without a local GPU requirement or
 local fallback. Optional OnDemand/Automatic indexing uses verified client CPU
 embeddings with RAM checks. See the repository's
 `docs/usage/hybrid-modes.md` and German counterpart for the full setup and limits.
+
+#### Installation path 1: Local
+
+Use `Provision-LoKiEnte.ps1` for development and inference on one PC.
+
+#### Installation path 2: HybridRemote — first
+
+Provision with `Provision-LoKiEnte-HybridRemote.ps1`, complete acceptance, close
+the test window and start the host. It exports `hybrid-host.json`. Keep it running.
+
+#### Installation path 3: HybridClient — after the host
+
+Place the exported `hybrid-host.json` beside `Provision-LoKiEnte-HybridClient.ps1`
+and run client Configure. Alternatively pass `-RemoteManifestPath` with an absolute
+or current-directory-relative path. The device identifier is read automatically;
+a saved device binding is still checked. Explicit path takes priority over the
+adjacent file, which takes priority over a saved path. Replace the client installer
+and checksum without removing the adjacent manifest. Keep needs no new manifest;
+after changing host models, re-export/transfer the file before client Configure.
+All provisioning commands use `-InstallRoot (Get-Location).Path`.
+
 
 
 The local model router runs as a hidden Node process. Deleting installation files

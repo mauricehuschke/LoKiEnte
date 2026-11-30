@@ -546,6 +546,8 @@ over defaults when the parameter was not supplied explicitly.
 | Parameter | Default / allowed values | Effect |
 |---|---|---|
 | `-InstallRoot` | Current PowerShell working directory; nonempty | Installation root. Use the same directory for updates. Base programs and LM Studio models retain their own storage locations. |
+| `-RemoteManifestPath` | Optional; HybridClient Configure | Explicit host manifest path; otherwise `hybrid-host.json` beside the client installer, then the saved path. Relative paths use the current directory. |
+| `-RemoteDeviceIdentifier` | Optional; HybridClient | Read from the manifest for first setup; checked against a saved binding. Explicitly provide a new identifier for an intentional host change. |
 | `-AuditOnly` | Switch | Inspect prerequisites without installing package files or loading models. Existing CLI tools may initialize caches/services; public metadata is queried online. |
 | `-ModelMode` | `Dual`; `Dual`, `Single` | Dual uses a role-based model pool and local router; it does not mean two coding models are loaded simultaneously. Single uses one coding model, currently without semantic indexing. |
 | `-IndexingMode` | `Off`; `Off`, `OnDemand`, `Automatic` | Indexing start policy. If omitted, a Dual-mode menu defaults to Off, including updates. Only Off is supported in Single mode. |

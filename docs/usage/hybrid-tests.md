@@ -5,7 +5,7 @@
 Test the GPU machine independently before testing both machines together. Example
 GPU roots: `D:\LoKi` and `D:\LoKi-HybridRemote`; development root: `D:\LoKi-HybridClient`.
 Reuse existing installations and retained model files; do not delete user data.
-Use installers/checksums from the same `2026.11.30.3` build. No Docker/Hyper-V is needed.
+Use installers/checksums from the same `2026.11.30.4` build. No Docker/Hyper-V is needed.
 
 | Step | Machine / action | Expected result |
 | --- | --- | --- |
@@ -63,13 +63,17 @@ Step 05 after closing acceptance:
 pwsh -NoProfile -File D:\LoKi-HybridRemote\app\Start-LocalAI.ps1
 ```
 
-Transfer `D:\LoKi-HybridRemote\hybrid-host.json` to the client. Client, step 07:
+Keep the host running. Transfer `D:\LoKi-HybridRemote\hybrid-host.json` beside
+`Provision-LoKiEnte-HybridClient.ps1` on the client. Client, step 07:
 
 ```powershell
-$manifestPath = 'C:\Transfers\hybrid-host.json'
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
+
+Also test Client Configure with an external `-RemoteManifestPath 'C:\Transfers\hybrid-host.json'`
+without an explicit device identifier: explicit path before adjacent file, adjacent
+file before an old saved path, saved-path reuse without an adjacent file. Invalid
+selected files or a different saved device must stop before model changes.
 
 Ordered stop/switch, step 09:
 

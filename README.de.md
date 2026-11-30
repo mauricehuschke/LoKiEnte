@@ -1,5 +1,11 @@
 # LoKiEnte — lokale KI-Entwicklung mit VS Code, Kilo und LM Studio
 
+<p>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" title="Provision-LoKiEnte.ps1"><img src="assets/badge-windows-download.svg" alt="Aktueller Local-Installer" height="26"></a>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte-HybridRemote.ps1" title="Provision-LoKiEnte-HybridRemote.ps1"><img src="assets/badge-hybrid-remote-download.svg" alt="Aktueller HybridRemote-Installer" height="26"></a>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte-HybridClient.ps1" title="Provision-LoKiEnte-HybridClient.ps1"><img src="assets/badge-hybrid-client-download.svg" alt="Aktueller HybridClient-Installer" height="26"></a>
+</p>
+
 [English](README.md)
 
 [Lokale und hybride Betriebsarten](docs/usage/hybrid-modes.de.md): getrennte Installer,
@@ -108,48 +114,80 @@ Begleitanleitungen liegen daneben; Drittprogramme verwenden ihre eigene Sprache.
 
 Die Dateien gehören zu diesem Branch; vor dem Release steht die Hybridabnahme auf
 den Zielrechnern noch aus. Verwende die passende `.sha256`-Datei je Installer.
-Öffne PowerShell **im gewünschten Installationsverzeichnis** und lege den gewählten
-Installer dort ab. Jeder folgende Befehl installiert ausdrücklich mit
-`-InstallRoot (Get-Location).Path` in das aktuelle Arbeitsverzeichnis. Das ist auch
-ohne diese Option der Standard aller drei Installer, selbst wenn die PS1 woanders
-liegt. Öffne bei Updates den bestehenden Installationsordner. Local und
-HybridRemote auf dem GPU-PC benötigen getrennte Ordner; **nur eine Installation
-darf gleichzeitig laufen**.
+Öffne PowerShell **im gewünschten Installationsverzeichnis**. Jeder Befehl verwendet
+`-InstallRoot (Get-Location).Path`; das ist auch ohne diese Option der Standard
+aller drei Installer, selbst wenn die PS1 woanders liegt. Öffne bei Updates den
+bestehenden Installationsordner. Local und HybridRemote auf dem GPU-PC benötigen
+getrennte Ordner; **nur eine Installation darf gleichzeitig laufen**.
 
-Local:
+**Hybridreihenfolge: Remote provisionieren → Remote starten → Manifest übertragen → Client provisionieren.**
+Local ist die Alternative für einen einzelnen PC. Starte im Hybridalltag immer
+zuerst den Host und dann den Client; stoppe zuerst den Client und danach den Host.
+
+#### Installationsweg 1: Local — alles auf einem PC
+
+Lege den Local-Installer im gewünschten Verzeichnis ab und starte:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
-HybridRemote, auf dem GPU-Host bei zunächst deaktiviertem LM Link:
+#### Installationsweg 2: HybridRemote — zuerst den GPU-Host einrichten und starten
+
+Auf dem GPU-PC bei zunächst deaktiviertem LM Link:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
-Schließe danach das Abnahmefenster des Hosts, starte **LoKiEnte HybridRemote**,
-kopple LM Link und übertrage die erzeugte `hybrid-host.json` auf den Entwicklungs-PC.
-HybridClient, in dessen Installationsordner auf diesem PC:
+Schließe die Abnahme ab, schließe ihr VS-Code-Fenster und starte **LoKiEnte HybridRemote**
+oder führe im Installationsverzeichnis des Hosts aus:
 
 ```powershell
-$manifestPath = 'C:\Transfers\hybrid-host.json' # Speicherort des übertragenen Hostmanifests
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -RemoteDeviceIdentifier $manifest.deviceIdentifier -RemoteManifestPath $manifestPath -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+pwsh -NoProfile -File .\app\Start-LocalAI.ps1
 ```
 
-Der Client verwendet die geprüften Modelle des Hosts. Kontokopplung,
-Workspace-Vertrauen und die sichtbare Kilo-Antwort erfordern weiterhin deine
-Eingabe beziehungsweise Beobachtung.
+Schließe eine nötige LM-Link-Anmeldung ab. Der aktive Host erzeugt `hybrid-host.json`
+in seinem Installationsverzeichnis. **Lass den Host laufen, bevor du am Client fortfährst.**
+
+#### Installationsweg 3: HybridClient — erst fortfahren, wenn der Host bereit ist
+
+Übertrage die `hybrid-host.json` des Hosts auf den Entwicklungs-PC und lege sie
+**in dasselbe Verzeichnis wie `Provision-LoKiEnte-HybridClient.ps1`**. Schließe bei
+Bedarf den ersten LM-Studio-Start und die LM-Link-Gerätekopplung ab. Starte:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+Der Installer findet das danebenliegende Manifest automatisch und liest die
+Gerätekennung daraus. Du musst die JSON nicht öffnen oder die Kennung kopieren.
+Liegt die Datei woanders, gib stattdessen ihren Pfad an:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -RemoteManifestPath 'C:\Transfers\hybrid-host.json' -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+Ein ausdrücklicher Pfad hat Vorrang vor der danebenliegenden Datei. Relative
+Pfade beziehen sich auf das aktuelle PowerShell-Verzeichnis. Eine bestehende
+Gerätebindung wird geprüft; für einen bewussten Hostwechsel ist zusätzlich
+`-RemoteDeviceIdentifier` mit der neuen Gerätekennung nötig. Ungültige oder
+nicht passende Dateien stoppen die Konfiguration.
+
+#### Hybridupdates: Reihenfolge beibehalten und Manifest weiterverwenden
+
+Ersetze Installer und Prüfsumme im bestehenden Installationsordner. Ein Manifest
+neben dem Client-Installer bleibt dabei verwendbar. Configure verwendet zuerst
+einen ausdrücklichen Pfad, danach die danebenliegende Datei und schließlich den
+gespeicherten Pfad. Keep verwendet die gespeicherte Modellkonfiguration ohne neues
+Manifest. Nach Änderungen an den Hostmodellen: Client und danach Host stoppen,
+Host konfigurieren/starten, neu erzeugtes Manifest übertragen und Client Configure
+erneut ausführen. Kontokopplung, Workspace-Vertrauen und sichtbare Kilo-Abschlussantwort
+erfordern weiterhin deine Eingabe beziehungsweise Beobachtung.
 [Einrichtung, Stoppen und Betriebsmoduswechsel](docs/usage/hybrid-modes.de.md) ·
 [Testreihenfolge auf den Zielrechnern](docs/usage/hybrid-tests.de.md).
 
 ### Schnellinstallation: aktuelles Release
-
-<p>
-  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1"><img src="assets/badge-windows-download.svg" alt="Aktueller Windows-Installer"></a>
-  <a href="docs/usage/README.de.md#schnellinstallation-aktuelles-release"><img src="assets/badge-provisioning.svg" alt="Ausführliche Provisionierungsanleitung"></a>
-</p>
 
 1. Lade [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
    und die [SHA-256-Datei](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)
