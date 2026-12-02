@@ -251,6 +251,14 @@ unter `app\WORKFLOW.md` und für jedes registrierte Projekt als `LOKI-WORKFLOW.m
 
 <a id="optionales-windows-sicherheitsprofil"></a>
 
+### Modellauswahl
+
+Für komplexe Programmieraufgaben bietet die Modellauswahl Nanbeige4.3-33B an, für unabhängige Reviews Inkling 2 Mini. [Empfehlungen, Speicherbedarf und Downloadprüfung](../../Quellpaket/README.de.md#inkling-oder-nanbeige-auswählen-und-herunterladen)
+
+### Webseiten im Kilo-Chat freigeben
+
+Für eine Nachricht schreibst du `WEB-ALLOW https://lokiente.dev/fit-test.txt` in die erste Zeile und deine Frage darunter. Dauerhafte Freigaben verwaltest du mit **Strg+, → Workspace** unter `@id:lokiente.url.allow`. Im VS-Code-Explorer findest du Beispiele, Widerruf und E.T.-Prüfung unter **Local AI - Task and checks → LOKI-WORKFLOW.de.md**. [Vollständige Anleitung](../../Quellpaket/WORKFLOW.de.md#webseiten-im-prompt-freigeben)
+
 ## Erster Testauftrag
 
 ### Eine bestehende API um `HEAD` erweitern

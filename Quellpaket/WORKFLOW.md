@@ -51,6 +51,8 @@ Each completed test writes a local JSON report under `runtime/security-tests/app
 
 ## 1. Open a project
 
+The model behind a chat role is set during provisioning. With enough free memory, LoKiEnte recommends **Nanbeige4.3-33B** for `coder-high` or Single mode and **Inkling 2 Mini** for `review`. To change an assignment or download either model, rerun provisioning with `-ModelAction Configure`. The table in `app/README.md` in your installation directory lists the memory estimates and file sizes.
+
 Launch the desktop shortcut. Select a known project or another existing directory.
 For a new project, create the directory and scaffold first. Write workflows require
 the root of a Git repository with at least one commit.

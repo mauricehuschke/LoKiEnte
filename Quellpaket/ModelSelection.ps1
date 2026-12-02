@@ -30,6 +30,13 @@ function Get-ShadowModelCatalog {
         @{Id='qwen35-4b';Name='Qwen3.5-4B Q4_K_M';Repository='lmstudio-community/Qwen3.5-4B-GGUF';Revision='f9f88ac3e234be915e23811a6d28ea287bdb927e';Files=@(
             @{Name='Qwen3.5-4B-Q4_K_M.gguf';Size=2707513696;Sha256='25082a7dd3776cc3c741c6347d3bd04523f05796607b3fbc32fa3a25dfa1418c'},
             @{Name='mmproj-Qwen3.5-4B-BF16.gguf';Size=675568768;Sha256='ae08d9d7eceb8f2d0672d61b5e6aa78b611f2942b55ed71d21414980cc454b91'}
+        )},
+        @{Id='inkling-2-mini';Name='Inkling 2 Mini Q4_K_M';Repository='lmstudio-community/Inkling-2-Mini-GGUF';Revision='23c938b028945d4b0fa9f71fb603b5cd1a683e71';Files=@(
+            @{Name='Inkling-2-Mini-Q4_K_M.gguf';Size=17478094048;Sha256='dac3702abcb5684cbcb1fbd148d94b2d531283be974630ac61964d194db483de'},
+            @{Name='mmproj-Inkling-2-Mini-BF16.gguf';Size=641805888;Sha256='45fc9cdc581dbf1adfe908ad936bcade13c53a5a47c27caaae83322902c87a6e'}
+        )},
+        @{Id='nanbeige43-33b';Name='Nanbeige4.3-33B Q4_K_M';Repository='axteam/Nanbeige4.3-33B-GGUF';Revision='4557e3ac7894d484773c776f4c6d1a85918441ee';Files=@(
+            @{Name='Nanbeige4.3-33B-Q4_K_M.gguf';Size=20051495168;Sha256='891dae50d4a9ff3fe9a5f53aca041fded33f7023335ebc35b73d4041116c90a9'}
         )}
     )
     foreach($model in $models){
@@ -48,11 +55,10 @@ function Get-ShadowModelCatalog {
 function Get-ShadowModelRanking {
     param([string]$Role)
     switch($Role){
-        'coder' {@('qwen38-27b','qwen3-14b','qwen35-9b','qwen35-4b','gpt-oss-20b')}
-        'coder-high' {@('qwen38-27b','qwen3-14b','qwen35-9b','qwen35-4b','gpt-oss-20b')}
-        'coder-fast' {@('qwen35-9b','qwen3-14b','qwen35-4b','gpt-oss-20b','qwen38-27b')}
-        'review' {@('gpt-oss-20b','qwen3-14b','qwen35-9b','qwen35-4b','qwen38-27b')}
-        'fast' {@('qwen35-9b','qwen35-4b','qwen3-14b','gpt-oss-20b','qwen38-27b')}
+        {$_ -in 'coder','coder-high'} {@('nanbeige43-33b','qwen38-27b','inkling-2-mini','qwen3-14b','qwen35-9b','qwen35-4b','gpt-oss-20b')}
+        'coder-fast' {@('qwen35-9b','qwen3-14b','qwen35-4b','gpt-oss-20b','inkling-2-mini','qwen38-27b','nanbeige43-33b')}
+        'review' {@('inkling-2-mini','gpt-oss-20b','nanbeige43-33b','qwen3-14b','qwen35-9b','qwen35-4b','qwen38-27b')}
+        'fast' {@('qwen35-9b','qwen35-4b','qwen3-14b','gpt-oss-20b','inkling-2-mini','qwen38-27b','nanbeige43-33b')}
         default {throw "Unknown model role: $Role"}
     }
 }
@@ -239,6 +245,11 @@ function Test-ShadowModelFile {
                 }
             }
 
+function Get-ShadowModelDownloadUrl {
+    param([Parameter(Mandatory)]$Model,[Parameter(Mandatory)]$File)
+    return 'https://huggingface.co/'+$Model.Repository+'/resolve/'+$Model.Revision+'/'+[Uri]::EscapeDataString($File.Name)
+}
+
 function Invoke-ShadowModelDownload {
                 param([Parameter(Mandatory)]$Model,[Parameter(Mandatory)]$File,[string]$DownloadRoot)
                 $directory=Join-Path $DownloadRoot $Model.Id
@@ -265,7 +276,7 @@ function Invoke-ShadowModelDownload {
                 }
                 $curl=Resolve-ShadowTool -Name curl
                 if(-not $curl){throw 'curl.exe missing. Provide Windows curl; no model file was deleted.'}
-                $url='https://huggingface.co/'+$Model.Repository+'/resolve/'+$Model.Revision+'/'+[Uri]::EscapeDataString($File.Name)
+                $url=Get-ShadowModelDownloadUrl -Model $Model -File $File
                 $attempt=0
                 while($true){
                     Wait-ShadowDownloadFile -Path $partial

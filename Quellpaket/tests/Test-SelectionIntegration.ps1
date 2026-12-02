@@ -47,6 +47,7 @@ if($Scenario -like 'keep-*'){
     $ModelMode=if ($Scenario -eq 'keep-single') {'Single'} else {'Dual'}
 }
 function Resolve-ShadowSetupLms {param($StudioPath) if ($ModelAction -eq 'Keep'){throw 'Keep contacted LM Studio'}; return 'fixture'}
+function Stop-ShadowModelRouter {param($InstallRoot,$Pool,$RouterPort,$ApiTokenEnvironmentVariable,$NodePath,$PowerShellPath,[switch]$PassThru) return @{status='STOPPED'}}
 function Reset-ShadowSetupLoadedModels {param($InstallRoot,$LmsPath,$Port,$ApiTokenEnvironmentVariable) if($ModelAction -ne 'Configure'){throw 'Keep must not reset models'};[IO.File]::AppendAllText((Join-Path $InstallRoot 'reset-seen'),"reset`n");return @{status='PASS';port=1234}}
 function Get-LocalNvidiaGpu {param($LogDirectory) if(-not(Test-Path -LiteralPath (Join-Path $InstallRoot 'reset-seen'))){throw 'Models must be unloaded before recommendation hardware measurement'};return [pscustomobject]@{Gpu=[pscustomobject]@{FreeBytes=19GB};FreeRamBytes=21.6GB}}
 function Get-LrDownloadedModels {param($LmsPath,$LogDirectory) return @()}
@@ -81,8 +82,8 @@ function Get-ShadowStartCommands {param($PowerShellPath,$InstallRoot,$ProjectPat
     $selection=Get-Content -LiteralPath (Join-Path $root 'model-selection.json') -Raw|ConvertFrom-Json
     $passed=Get-Content -LiteralPath (Join-Path $root 'pool-seen.json') -Raw|ConvertFrom-Json
     if($selection.roles.Count -ne 4 -or $selection.roles[0].Alias -cne 'coder-high' -or
-       $selection.roles[1].Alias -cne 'coder-fast' -or $selection.roles[0].Id -cne 'qwen35-9b' -or
-       $passed.roles[0] -cne 'qwen35-9b' -or $passed.download -ne $false -or -not $passed.offload -or
+       $selection.roles[1].Alias -cne 'coder-fast' -or $selection.roles[0].Id -cne 'inkling-2-mini' -or
+       $passed.roles[0] -cne 'inkling-2-mini' -or $passed.download -ne $false -or -not $passed.offload -or
        [IO.File]::ReadAllText((Join-Path $root 'install-seen')) -cne '5'){
         throw 'Confirmed choices were not saved or propagated into setup'
     }

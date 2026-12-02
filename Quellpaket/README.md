@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.12.02.2 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.12.02.3 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 ## Fresh installation and reprovisioning
 
@@ -639,15 +639,23 @@ Typical role suggestions include:
 
 | Role | Model | Approximate file size | Intended use |
 |---|---|---:|---|
-| `coder-high` | Qwen3-14B Q4_K_M | 9.0 GB | Demanding chat, planning, architecture and implementation. |
+| `coder-high` or Single | Nanbeige4.3-33B Q4_K_M | 20.05 GB | Complex coding, planning and multi-step tool use. Smaller candidates include Qwen3.8-27B and Qwen3-14B. |
 | `coder-fast` | Qwen3.5-9B Q4_K_M | 5.63 GB plus projector | Lighter chat, research and implementation. |
-| `review` | gpt-oss-20b MXFP4 | 12.1 GB | Separate review perspective. |
+| `review` | Inkling 2 Mini Q4_K_M | 17.48 GB plus 0.64 GB vision projector | Independent review of code and requirements. With less memory the first alternative is gpt-oss-20b. |
 | Optional `fast` | Qwen3.5-9B Q4_K_M | 5.63 GB plus projector | Read-only chat/research. |
 
 These are decimal file sizes, not VRAM requirements. Context and projectors require
 additional memory; the large weights together exceed 20 GB. Model files remain
 available on disk while GPU-loaded coding models switch sequentially. The default
 router is `127.0.0.1:1235`, with LM Studio at `127.0.0.1:1234`.
+
+### Select and download Inkling or Nanbeige
+
+Run provisioning with `-ModelAction Configure` and choose the model by name for the desired role. Add `-UseRecommendedModelsBasedOnGPU` to select automatically. Without partial offload, the current estimates require about 22.7 GiB free VRAM and 24.7 GiB free RAM for Nanbeige, or 20.9 and 22.9 GiB respectively for Inkling. LM Studio checks the actual configuration during setup.
+
+Nanbeige is a text model for multi-step coding and tool use. Inkling accepts text and images and supports coding assistants and tool use. LoKiEnte pairs them for implementation and independent review when both fit. Fast roles prioritize smaller models. [Nanbeige model card](https://huggingface.co/Nanbeige/Nanbeige4.3-33B) · [Inkling model card](https://huggingface.co/thinkingmachines/Inkling-2-Mini)
+
+The downloader fetches the pinned Q4_K_M file and, for Inkling, the matching BF16 projector. Interrupted transfers resume. Setup checks the byte count and SHA-256 before copying the files to LM Studio. To check the published hashes and read four bytes from each actual download URL, run `pwsh -NoProfile -File .\app\tests\Test-CatalogDownloadSources.ps1` from the installation directory. [Nanbeige GGUF files](https://huggingface.co/axteam/Nanbeige4.3-33B-GGUF/tree/4557e3ac7894d484773c776f4c6d1a85918441ee) · [Inkling GGUF files](https://huggingface.co/lmstudio-community/Inkling-2-Mini-GGUF/tree/23c938b028945d4b0fa9f71fb603b5cd1a683e71)
 
 Visible model names use `CODER HIGH`, `CODER FAST`, `REVIEW` and optional `FAST`.
 The `lmstudio/*` and `shadow-router` aliases resolve only to controlled local

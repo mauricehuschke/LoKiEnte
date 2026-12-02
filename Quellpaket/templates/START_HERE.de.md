@@ -8,6 +8,8 @@ Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 
 Dieses Fenster verwendet ein eigenes VS-Code-Profil und lokale Modelle.
 
+Eine Webseite kannst du in Kilo für eine Nachricht freigeben. Schreibe `WEB-ALLOW https://lokiente.dev/fit-test.txt` in die erste Zeile und deine Frage darunter. Für dauerhafte Freigaben öffne **Strg+, → Workspace** und suche nach `@id:lokiente.url.allow`. Die Anleitung mit Beispielen, Widerruf und E.T.-Test findest du links im Explorer unter **Local AI - Task and checks → LOKI-WORKFLOW.de.md**.
+
 1. Starte die Desktopverknuepfung LoKiEnte. Waehle ein bekanntes Projekt per Nummer oder N fuer einen weiteren vorhandenen Projektordner (Pfad eingeben). 0 bricht vor dem Modellstart ab. Ein direkter Launcher-Aufruf mit -ProjectPath oeffnet das Projekt ohne Menue.
 2. Chat/Planung: Kilo-Seitenleiste. Rollen und /feature, /bugfix, /refactor, /review, /architecture sind vordefiniert.
 3. Codeaenderungen direkt in shadow-chat eingeben. Kriterien und checks.json werden automatisch vorbereitet und unabhaengig geprueft.

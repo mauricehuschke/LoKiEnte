@@ -4,6 +4,8 @@
 
 This window uses a dedicated VS Code profile and local models.
 
+To allow Kilo to read a webpage for one message, put `WEB-ALLOW https://lokiente.dev/fit-test.txt` on the first line and your question below it. For persistent permissions, open **Ctrl+, → Workspace** and search for `@id:lokiente.url.allow`. In the Explorer, open **Local AI - Task and checks → LOKI-WORKFLOW.md** for examples, revocation and the E.T. test.
+
 1. Open the LoKiEnte desktop shortcut. Select a known project by number or N for another existing project directory (enter its path). 0 cancels before model startup. A direct launcher call with -ProjectPath opens the project without a menu.
 2. Chat/planning: Kilo sidebar. Roles and /feature, /bugfix, /refactor, /review, /architecture are predefined.
 3. Enter code changes directly in shadow-chat. Criteria and checks.json are prepared automatically and independently reviewed.

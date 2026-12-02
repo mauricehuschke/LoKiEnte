@@ -54,6 +54,8 @@ Jeder abgeschlossene Test speichert seinen JSON-Bericht unter `runtime/security-
 
 ## 1. Projekt öffnen
 
+Welches Modell eine Chatrolle verwendet, legst du bei der Provisionierung fest. Bei genügend freiem Speicher empfiehlt LoKiEnte **Nanbeige4.3-33B** für `coder-high` oder den Single-Modus und **Inkling 2 Mini** für `review`. Um die Zuordnung zu ändern oder eines der Modelle herunterzuladen, starte die Provisionierung erneut mit `-ModelAction Configure`. Speicherbedarf und Dateigrößen stehen unter `app/README.de.md` in deinem Installationsordner.
+
 Starte die erzeugte Desktopverknüpfung. Wähle ein bekanntes Projekt oder gib
 einen weiteren vorhandenen Projektordner an. Für ein ganz neues Projekt zunächst
 den Ordner und das gewünschte Grundgerüst selbst anlegen. Schreibende Workflows
