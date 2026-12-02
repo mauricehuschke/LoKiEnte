@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.11.27.12 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.12.02.2 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 ## Fresh installation and reprovisioning
 

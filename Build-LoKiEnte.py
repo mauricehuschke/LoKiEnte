@@ -46,6 +46,7 @@ def main():
         "WorkflowPolicy.ps1", "Invoke-ReviewedTask.ps1", "TaskPreparation.ps1",
         "WorkflowProgress.ps1", "KiloWorkflowTools.mjs", "WorkflowJob.mjs",
         "Run-ProjectCheck.mjs", "AcceptancePolicy.ps1", "AgentTemplates.ps1",
+        "ApprovedWeb.cjs", "Read-ApprovedPage.cjs", "security-probe/approved-web.cjs", "vscode-startup/acceptance-configuration.cjs",
         "New-WelcomeTestProject.ps1", "welcome-example/package.json",
         "welcome-example/discount.cjs", "welcome-example/README.md", "welcome-example/README.de.md",
         "README.de.md", "WORKFLOW.md", "WORKFLOW.de.md", "VALIDATION.de.md",

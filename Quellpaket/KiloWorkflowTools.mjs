@@ -1,6 +1,7 @@
 // Local Kilo custom tools. No SDK, network dependency or import-time side effects.
 import { promises as fs } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { randomUUID, createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,10 +29,10 @@ export async function managedPath(root, candidate, { missing = false } = {}) {
   return absolute;
 }
 
-export async function readJson(file, limit = 1024 * 1024) {
+export async function readJson(file, limit = 1024 * 1024, parse = JSON.parse) {
   const info = await fs.lstat(file);
   if (!info.isFile() || info.isSymbolicLink() || info.size > limit) throw new Error('Invalid or oversized LoKiEnte state file.');
-  return JSON.parse(await fs.readFile(file, 'utf8'));
+  return parse(await fs.readFile(file, 'utf8'));
 }
 
 export async function replaceFile(temporary, file) {
@@ -254,3 +255,26 @@ export function createWorkflowTools({ installRoot = path.resolve(path.dirname(fi
 }
 
 export const { startTool, statusTool, cancelTool, detailsTool } = createWorkflowTools();
+
+export const webTool = {
+  description: 'Use url="list" and find="" to inspect the effective grants locally. Read a permitted HTTPS URL, or search its text locally with find. Leading WEB-ALLOW lines limit this turn to the named pages. Otherwise the managed workspace list applies.',
+  args: { url: { type: 'string', description: 'Exact page URL including its query, or list to view permissions.' },
+    find: { type: 'string', description: 'Literal case-sensitive text to locate, or an empty string to read.' } },
+  async execute({url,find}, context) {
+    if (process.env.LOKIENTE_MANAGED_VSCODE !== '1' || !['shadow-chat','shadow-chat-fast','shadow-web'].includes(context?.agent) ||
+        typeof url !== 'string' || url.length>2048 || (find !== undefined && (typeof find !== 'string' || find.length>160)))
+      throw new Error('Use the managed primary chat for an approved page.');
+    if (process.env.LOKI_WORKFLOW_CHILD === '1' || typeof context.ask !== 'function')
+      throw new Error('No primary Kilo authorization context.');
+    await context.ask({permission:'loki_web',patterns:[url],always:[],metadata:{purpose:url==='list'?'Show web permissions':'Read an approved page'}});
+    const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+    const chain=await toolchain(root);
+    const worker=await managedPath(root,path.join(root,'app','Read-ApprovedPage.cjs'));
+    try {
+      const {stdout}=await promisify(execFile)(chain.nodeExecutable,
+        [worker,context.sessionID,context.messageID,JSON.stringify({url,find})],
+        {cwd:context.directory,signal:context.abort,timeout:35000,windowsHide:true,maxBuffer:160*1024});
+      return stdout;
+    } catch (error) { throw new Error(String(error.stderr || 'Approved page lookup did not complete.').slice(0,400)); }
+  }
+};

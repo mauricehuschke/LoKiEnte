@@ -29,6 +29,8 @@ when necessary to remove cached sensitive content.
 
 Provisioning enforces a minimum release age of 48 hours in every update policy. The installer resolves exact versions before updating tools. Dynamic policies require dated catalog evidence. See the [update guide](README.md#choose-how-development-tools-update).
 
+The approved web test checks per-message HTTPS grants and saved workspace grants, including revocation. Saved grants come from the registered workspace file outside the repository. The original offline model test below checks the default policy. [Approved web test](Quellpaket/WORKFLOW.md#verify-the-grant-with-et)
+
 ## Local E.T. model test
 
 Open LoKiEnte from the desktop shortcut. In a trusted window choose the duck

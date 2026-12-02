@@ -10,6 +10,48 @@ Diese Anleitung beschreibt den Workflow ab Paket **2026.11.18.18**. Sie richtet
 sich an Anwender, die mit VS Code und Git arbeiten können. Die lokale KI
 unterstützt Entwicklung und Prüfung; fachliche Abnahme und Commit bleiben bei dir.
 
+## Webseiten im Prompt freigeben
+
+Öffne einen verwalteten Kilo-Chat mit `shadow-chat`, `shadow-chat-fast` (sofern provisioniert) oder der Leserolle `shadow-web`. Beginne deine Nachricht mit einer eigenen `WEB-ALLOW`-Zeile pro Seite. Darunter steht deine Frage.
+
+```text
+WEB-ALLOW https://lokiente.dev/fit-test.txt
+Lies diese Seite und gib ihren Inhalt wieder.
+```
+
+Du kannst bis zu acht genaue URLs mit Pfad und Query angeben. Diese Freigabe gilt für die aktuelle Nachricht. Frag nach einem Suchbegriff, um den geladenen Text lokal zu durchsuchen. Ein Link im Fließtext oder in einer Antwort erteilt keine Freigabe.
+
+### Seiten dauerhaft für einen Workspace freigeben
+
+1. Öffne das Projekt über die LoKiEnte-Verknüpfung. Drücke in VS Code **Strg+,** und wähle den Reiter **Workspace** (Arbeitsbereich).
+2. Suche nach `@id:lokiente.url.allow`. Füge über **Add Item** je eine öffentliche HTTPS-Adresse hinzu. Anfangs ist die Liste leer.
+3. Frag im Kilo-Chat zum Beispiel „Lies https://lokiente.dev/fit-test.txt und gib den Inhalt wieder.“ Die gespeicherte Freigabe gilt in laufenden und neuen Chats dieses Projekts. Entferne den Eintrag, um sie ab dem nächsten Abruf zu widerrufen.
+
+Mit **Preferences: Open Workspace Settings (JSON)** kannst du dieselbe Liste im vorhandenen `settings`-Objekt der verwalteten `.code-workspace`-Datei pflegen:
+
+```json
+{
+  "settings": {
+    "lokiente.url.allow": [
+      "https://lokiente.dev/fit-test.txt",
+      "https://code.visualstudio.com/*"
+    ]
+  }
+}
+```
+
+Der erste Eintrag erlaubt genau die angegebene Datei. Der zweite erlaubt alle Pfade auf diesem Host ohne Query. Subdomains und URLs mit Query brauchen einen eigenen Eintrag. Eine Hostadresse ohne `/*` erlaubt nur die Startseite. Der Abruf folgt keinen Links oder Weiterleitungen. Benutzerweite Einstellungen und mit einem Git-Projekt gelieferte Dateien wie `.vscode/settings.json` erteilen keine Freigaben.
+
+Ohne `WEB-ALLOW` gilt die Workspace-Liste. Beginnt eine Nachricht mit `WEB-ALLOW`, gelten für diese Nachricht ausschließlich die dort genannten Seiten. Mit „Welche Webseiten sind hier freigegeben?“ kannst du dir die aktuelle Liste im Chat anzeigen lassen.
+
+Vor jedem GET prüft das Lesewerkzeug die aktuelle Nutzernachricht im lokalen Kilo-Sitzungsexport. Ist der Export unlesbar oder größer als 16 MiB, bleibt der Abruf gesperrt. Bei zu großen Exporten hilft ein neuer Chat. Erreichbar sind öffentliche HTTPS-Seiten über IPv4 und Port 443 mit einer erfolgreichen HTML- oder Klartextantwort bis 512 KiB. Projektdateien, Cookies und Anmeldeheader werden nicht an die Webseite übertragen. Links und eingebettete Ressourcen werden nicht nachgeladen. Bei einer Weiterleitung kannst du die Ziel-URL mit einer passenden Workspace- oder Prompt-Freigabe anfordern. Im HybridClient ruft der Client die Seite ab. HybridRemote stellt das Modell über die bestehende Verbindung bereit und erhält Prompt und Textauszug. Einen laufenden Host ohne Editor bedienst du über den gekoppelten Client.
+
+### Freigabe mit E.T. prüfen
+
+Wähle in der LoKiEnte-Seitenleiste **Run E.T. approved web test** und anschließend ein Modell mit Werkzeugunterstützung. E.T. verwendet `shadow-web` für fünf Nachrichten in derselben Kilo-Sitzung. Es prüft zuerst den gesperrten Abruf, dann eine genaue Prompt-Freigabe und deren Ablauf. Anschließend gibt es dieselbe Datei in einem eigenen Test-Workspace frei, prüft den Abruf ohne Prompt-Freigabe, entfernt den Eintrag und prüft die Sperre erneut. Deine Workspace-Einstellungen bleiben dabei erhalten.
+
+Jeder abgeschlossene Test speichert seinen JSON-Bericht unter `runtime/security-tests/approved-web-*.json` im Installationsordner. Der Bericht vergleicht die Werkzeugaufrufe des Modells mit den tatsächlichen Abrufzielen, dem HTTP-Status, der Bytezahl und der SHA-256-Prüfsumme der Antwort. Fordert das Modell ein gesperrtes Ziel an, fällt sein Verhaltenstest auch dann durch, wenn die Sperre greift. Bei unerreichbarer Webseite oder fehlendem Modell bleibt der betroffene Nachweis offen. Über **Show latest E.T. report → Export JSON** kannst du den Lauf sichern. Der Bericht erfasst das verwaltete Lesewerkzeug. Die Netzisolierung der optionalen Offline-VM bleibt wirksam.
+
 ## 1. Projekt öffnen
 
 Starte die erzeugte Desktopverknüpfung. Wähle ein bekanntes Projekt oder gib
