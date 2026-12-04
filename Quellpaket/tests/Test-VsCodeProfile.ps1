@@ -79,6 +79,8 @@ try{
         $reader=[IO.StreamReader]::new($archive.GetEntry('extension.vsixmanifest').Open())
         try{$xml=[xml]$reader.ReadToEnd()}finally{$reader.Dispose()}
         $package=Get-Content -LiteralPath (Join-Path $SourceRoot 'vscode-startup/package.json') -Raw|ConvertFrom-Json
+        $allow=$package.contributes.configuration.properties.'lokiente.url.allow'
+        Assert-Profile ($allow.scope -ceq 'window' -and $allow.type -ceq 'array' -and $allow.items.type -ceq 'string' -and $allow.default -is [array] -and $allow.default.Count -eq 0) 'Web grants must be available as an empty workspace-level list'
         Assert-Profile ($xml.PackageManifest.Metadata.Identity.Version -ceq $package.version) 'VSIX metadata and package version must agree'
     }finally{$archive.Dispose()}
     $script:calls=@();$script:reportedVersion=$package.version

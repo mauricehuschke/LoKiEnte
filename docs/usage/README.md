@@ -233,6 +233,14 @@ registered task directory; German companion files have `.de.md` suffixes.
 
 <a id="optional-windows-security-profile"></a>
 
+### Model selection
+
+Model selection offers Nanbeige4.3-33B for complex coding tasks and Inkling 2 Mini for independent reviews. [Recommendations, memory estimates and download checks](../../Quellpaket/README.md#select-and-download-inkling-or-nanbeige)
+
+### Allow websites in Kilo chat
+
+For one message, put `WEB-ALLOW https://lokiente.dev/fit-test.txt` on the first line and your question below it. To save permissions, use **Ctrl+, → Workspace** and search for `@id:lokiente.url.allow`. In the VS Code Explorer, open **Local AI - Task and checks → LOKI-WORKFLOW.md** for examples, revocation and the E.T. test. [Full instructions](../../Quellpaket/WORKFLOW.md#approve-web-pages-in-a-prompt)
+
 ## First test task
 
 ### Add `HEAD` to an existing API

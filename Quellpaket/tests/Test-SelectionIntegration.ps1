@@ -10,7 +10,13 @@ if($errors.Count){throw 'Setup parser errors'}
 $main=@($ast.EndBlock.Statements|Where-Object {$_ -is [Management.Automation.Language.TryStatementAst]})[0]
 $statements=@($main.Body.Statements)
 $start=-1
-for($i=0;$i -lt $statements.Count;$i++){if($statements[$i].Extent.Text -match '^if \(\$ModelAction -eq ''Keep''\)'){$start=$i;break}}
+for($i=0;$i -lt $statements.Count;$i++){
+    $statement=$statements[$i]
+    if($statement -is [Management.Automation.Language.IfStatementAst] -and
+       @($statement.Clauses | Where-Object {$_.Item1.Extent.Text -eq '$ModelAction -eq ''Keep'''}).Count){
+        $start=$i;break
+    }
+}
 if($start -lt 0){throw 'Setup selection entry missing'}
 $body=@($statements[$start..($statements.Count-1)]|ForEach-Object {$_.Extent.Text}) -join "`n"
 $root=Join-Path ([IO.Path]::GetTempPath()) ('shadow-selection-integration-'+[guid]::NewGuid().ToString('N'))
@@ -26,6 +32,7 @@ param($InstallRoot,$Scenario,$IndexingMode='Automatic')
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $ModelAction='Configure'
+$OperatingMode='Local';$RemoteManifestPath='';$RemoteDeviceIdentifier=''
 $report=[ordered]@{schema=1;status='IN_PROGRESS';steps=@();warnings=@()}
 $ModelMode='Dual';$PreferredModel='Auto';$ModelKey='';$IncludeFastModel=$true;$AllowPartialGpuOffload=$true;$AllowUnfitAttempt=$false
 $SkipModelDownload=$false;$ContextLength=32768;$Port=1234;$RouterPort=1235;$ApiTokenEnvironmentVariable='';$studio='fixture'
@@ -46,7 +53,9 @@ if($Scenario -like 'keep-*'){
     $ModelAction='Keep'
     $ModelMode=if ($Scenario -eq 'keep-single') {'Single'} else {'Dual'}
 }
+function Assert-ShadowLinkDisabled {param($LmsPath,$LogDirectory) return @{status='Disabled'}}
 function Resolve-ShadowSetupLms {param($StudioPath) if ($ModelAction -eq 'Keep'){throw 'Keep contacted LM Studio'}; return 'fixture'}
+function Stop-ShadowModelRouter {param($InstallRoot,$Pool,$RouterPort,$ApiTokenEnvironmentVariable,$NodePath,$PowerShellPath,[switch]$PassThru) return @{status='STOPPED'}}
 function Reset-ShadowSetupLoadedModels {param($InstallRoot,$LmsPath,$Port,$ApiTokenEnvironmentVariable) if($ModelAction -ne 'Configure'){throw 'Keep must not reset models'};[IO.File]::AppendAllText((Join-Path $InstallRoot 'reset-seen'),"reset`n");return @{status='PASS';port=1234}}
 function Get-LocalNvidiaGpu {param($LogDirectory) if(-not(Test-Path -LiteralPath (Join-Path $InstallRoot 'reset-seen'))){throw 'Models must be unloaded before recommendation hardware measurement'};return [pscustomobject]@{Gpu=[pscustomobject]@{FreeBytes=19GB};FreeRamBytes=21.6GB}}
 function Get-LrDownloadedModels {param($LmsPath,$LogDirectory) return @()}
@@ -81,8 +90,8 @@ function Get-ShadowStartCommands {param($PowerShellPath,$InstallRoot,$ProjectPat
     $selection=Get-Content -LiteralPath (Join-Path $root 'model-selection.json') -Raw|ConvertFrom-Json
     $passed=Get-Content -LiteralPath (Join-Path $root 'pool-seen.json') -Raw|ConvertFrom-Json
     if($selection.roles.Count -ne 4 -or $selection.roles[0].Alias -cne 'coder-high' -or
-       $selection.roles[1].Alias -cne 'coder-fast' -or $selection.roles[0].Id -cne 'qwen35-9b' -or
-       $passed.roles[0] -cne 'qwen35-9b' -or $passed.download -ne $false -or -not $passed.offload -or
+       $selection.roles[1].Alias -cne 'coder-fast' -or $selection.roles[0].Id -cne 'inkling-2-mini' -or
+       $passed.roles[0] -cne 'inkling-2-mini' -or $passed.download -ne $false -or -not $passed.offload -or
        [IO.File]::ReadAllText((Join-Path $root 'install-seen')) -cne '5'){
         throw 'Confirmed choices were not saved or propagated into setup'
     }

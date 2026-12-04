@@ -13,7 +13,11 @@ function Assert-SelectionThrow([scriptblock]$Action,[string]$Pattern,[string]$Me
     Assert-Selection ($text -and $text -match $Pattern) $Message
 }
 $catalog=@(Get-ShadowModelCatalog)
-Assert-Selection ($catalog.Count -eq 5 -and @($catalog|Where-Object {$_.Id -eq 'qwen3-14b'}).Count -eq 1) 'Curated model catalog contains alternatives'
+Assert-Selection ($catalog.Count -eq 7 -and @($catalog.Id | Sort-Object -Unique).Count -eq 7) 'Seven distinct curated models'
+foreach($role in @('coder','coder-high','coder-fast','review','fast')){
+    $ranking=@(Get-ShadowModelRanking $role)
+    Assert-Selection ($ranking.Count -eq $catalog.Count -and -not (Compare-Object @($catalog.Id) $ranking)) "Every model is selectable once for $role"
+}
 foreach($model in $catalog){
     Assert-Selection ($model.Revision -match '^[a-f0-9]{40}$' -and @($model.Files|Where-Object {$_.Size -le 0 -or $_.Sha256 -notmatch '^[a-f0-9]{64}$'}).Count -eq 0) "Pinned metadata is complete: $($model.Id)"
 }
@@ -40,13 +44,20 @@ Assert-Selection ($chosen.Count -eq 1 -and $chosen[0].Definition.Id -eq 'qwen35-
 foreach($answer in @('','y')){$script:answers.Enqueue($answer)}
 $chosen=@(Select-ShadowModels -Hardware $hardware -Downloaded @() -PreviousProfiles $previous -Single -PreferredId 'gpt-oss-20b')
 Assert-Selection ($chosen[0].Definition.Id -eq 'gpt-oss-20b') 'Explicit preferred single model takes precedence over saved choice'
-foreach($answer in @('','3','y')){$script:answers.Enqueue($answer)}
+foreach($answer in @('','5','y')){$script:answers.Enqueue($answer)}
 $smallHardware=[pscustomobject]@{Gpu=[pscustomobject]@{FreeBytes=1GB};FreeRamBytes=4GB}
 $chosen=@(Select-ShadowModels -Hardware $smallHardware -Downloaded @() -Single)
 Assert-Selection ($chosen[0].Definition.Id -eq 'qwen35-9b' -and $script:answers.Count -eq 0) 'No model is silently preselected when no heuristic candidate fits'
 $larger=[pscustomobject]@{Gpu=[pscustomobject]@{FreeBytes=24GB};FreeRamBytes=26GB}
 $upgraded=Get-ShadowRecommendedModel -Role coder -Catalog $catalog -Hardware $larger
-Assert-Selection ($upgraded.Id -ceq 'qwen38-27b') 'Additional RAM and VRAM can produce a stronger model recommendation on a later run'
+Assert-Selection ($upgraded.Id -ceq 'nanbeige43-33b') 'Single mode recommends Nanbeige for demanding coding when it fits'
+$automatic=@(Select-ShadowModels -Hardware $larger -Downloaded @() -UseRecommendedModelsBasedOnGPU -IncludeFastModel)
+Assert-Selection (($automatic.Definition.Id -join ',') -ceq 'nanbeige43-33b,qwen35-9b,inkling-2-mini,qwen35-9b') 'Automatic recommendations distinguish coding, fast roles and review'
+$review=$automatic[2].Definition
+Assert-Selection ($review.Files.Count -eq 2 -and $review.Files[1].Name -ceq 'mmproj-Inkling-2-Mini-BF16.gguf' -and $review.Bytes -eq 18119899936) 'Inkling includes the vision projector in disk and recommendation estimates'
+Assert-Selection ($automatic[0].Definition.Files.Count -eq 1 -and $automatic[0].Definition.Bytes -eq 20051495168) 'Nanbeige is a single text GGUF'
+$lessRam=@{Gpu=@{FreeBytes=24GB};FreeRamBytes=23GB}
+Assert-Selection ((Get-ShadowRecommendedModel -Role coder-high -Catalog $catalog -Hardware $lessRam).Id -ceq 'qwen38-27b') 'Nanbeige is skipped if free RAM cannot cover the reserve'
 foreach($answer in @('2','3','','n')){$script:answers.Enqueue($answer)}
 Assert-SelectionThrow {Select-ShadowModels -Hardware $hardware -Downloaded @()} 'cancelled' 'Declining selection prevents downloads'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('shadow-selection-'+[guid]::NewGuid().ToString('N'))
@@ -56,6 +67,38 @@ try{
     $bytes=[Text.Encoding]::UTF8.GetBytes('synthetic completed model')
     [IO.File]::WriteAllBytes($source,$bytes)
     $sha=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+    & {
+        # Exercise the production downloader, copy and discovery paths with small bodies.
+        $staging=Join-Path $root 'catalog-install'
+        $destination=Join-Path $staging 'models'
+        [void][IO.Directory]::CreateDirectory($destination)
+        $requests=[Collections.Generic.List[string]]::new()
+        $definitions=@(foreach($model in $automatic | Where-Object {$_.Alias -in 'coder-high','review'}){
+            $definition=$model.Definition.Clone()
+            $definition.Files=@(foreach($original in $definition.Files){@{Name=$original.Name;Size=$bytes.Length;Sha256=$sha}})
+            @{Alias=$model.Alias;Definition=$definition}
+        })
+        function Resolve-ShadowModelDirectory {return $destination}
+        function Resolve-ShadowTool {param($Name) return 'curl.exe'}
+        function Invoke-ShadowCurl {param($FilePath,$Arguments)
+            $requests.Add($Arguments[[array]::IndexOf($Arguments,'--url')+1])
+            [IO.File]::WriteAllBytes($Arguments[[array]::IndexOf($Arguments,'--output')+1],$bytes)
+            return 0
+        }
+        function Get-LrDownloadedModels {
+            foreach($item in $definitions){[pscustomobject]@{path=$item.Definition.ExpectedPath;modelKey=$item.Definition.Id}}
+        }
+        Install-ShadowSelectedModels -Definitions $definitions -LmsPath fixture -InstallRoot $staging
+        Install-ShadowSelectedModels -Definitions $definitions -LmsPath fixture -InstallRoot $staging -SkipModelDownload
+        Assert-Selection ($requests.Count -eq 3) 'Both selected models use three transfers in total, including the projector, and zero on rerun'
+        foreach($item in $definitions){
+            foreach($catalogFile in $item.Definition.Files){
+                $relative=$item.Definition.Repository+'/'+$catalogFile.Name
+                $url='https://huggingface.co/'+$item.Definition.Repository+'/resolve/'+$item.Definition.Revision+'/'+$catalogFile.Name
+                Assert-Selection ($requests.Contains($url) -and (Test-ShadowModelFile -Path (Join-Path $destination $relative) -Size $bytes.Length -Sha256 $sha)) "Pinned download copied and verified: $relative"
+            }
+        }
+    }
     $file=@{Name='model.gguf';Size=$bytes.Length;Sha256=$sha}
     $modelRoot=Join-Path $root 'models';[void][IO.Directory]::CreateDirectory($modelRoot)
     Copy-ShadowModelFile -Source $source -ModelRoot $modelRoot -Repository 'test/repo' -File $file

@@ -36,6 +36,8 @@ zwischengespeicherter sensibler Inhalte kontaktieren.
 
 Für jede Update-Richtlinie gilt bei der Provisionierung ein Mindestalter von 48 Stunden. Vor dem Update ermittelt der Installer exakte Zielversionen. Dynamische Richtlinien benötigen einen datierten Katalognachweis. Siehe [Update-Anleitung](README.de.md#updates-für-entwicklungswerkzeuge-wählen).
 
+Der E.T.-Webtest prüft einmalige HTTPS-Freigaben sowie gespeicherte Workspace-Freigaben und ihren Widerruf. Dauerhafte Freigaben stammen aus der registrierten Workspace-Datei außerhalb des Repositorys. Der bisherige Offline-Modelltest prüft die Standardregeln. [E.T.-Test für Webseiten](Quellpaket/WORKFLOW.de.md#freigabe-mit-et-prüfen)
+
 ## Lokaler E.T.-Modelltest
 
 Starte LoKiEnte über die Desktopverknüpfung. Öffne in einer vertrauenswürdigen

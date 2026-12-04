@@ -42,6 +42,8 @@ begleiten den Lauf; du prüfst den Diff und entscheidest über den Commit.
 [Beispiele](#beispiele) · [Hilfe](#diagnose-und-fehlersuche) ·
 [Ausführliche Referenz](docs/usage/README.de.md)
 
+Mit `WEB-ALLOW` am Anfang deiner Nachricht gibst du eine HTTPS-Seite einmalig frei. Für alle Chats eines Projekts speicherst du häufig benötigte Seiten unter **Workspace → LoKiEnte → Url: Allow**. E.T. prüft Freigabe und Widerruf. [Beispiele und Testablauf](Quellpaket/WORKFLOW.de.md#webseiten-im-prompt-freigeben)
+
 ## Sicherheit und Kontrolle
 
 LoKiEnte kombiniert mehrere Schutzmaßnahmen:

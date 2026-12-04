@@ -6,7 +6,7 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.11.30.5 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.12.04.1 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 **Direkt zu** [Betriebsarten](#betriebsarten) · [Einrichtung und Audit](#1-start-in-wenigen-schritten) · [Abnahme](#installierte-toolkette-prüfen) · [Updates und Fehlersuche](#10-wiederholung-updates-und-typische-stopps) · [Dateiaufbau](#11-dateiaufbau-und-sicherung)
 
@@ -773,9 +773,9 @@ bestimmten PC-Hersteller oder Hosting-Anbieter.
 
 | Profil | Modell | Gewichtsdatei | Standardzuordnung |
 |---|---|---|---|
-| `coder-high` | Auswählbar, z. B. Qwen3-14B Q4_K_M | etwa 9,0 GB | Anspruchsvoller Chat, Planung, Architektur und Implementierung |
+| `coder-high` oder Single | Nanbeige4.3-33B Q4_K_M | 20,05 GB | Komplexe Programmierung, Planung und mehrstufige Werkzeugaufrufe. Kleinere Kandidaten sind unter anderem Qwen3.8-27B und Qwen3-14B. |
 | `coder-fast` | Auswählbar, z. B. Qwen3.5-9B Q4_K_M | etwa 5,63 GB plus Projektor | Schneller Entwicklungs-Chat, Recherche und optional Implementierung |
-| `review` | Auswählbar, z. B. gpt-oss-20b MXFP4 | etwa 12,1 GB | Separater Reviewer und Security-Spezialist |
+| `review` | Inkling 2 Mini Q4_K_M | 17,48 GB plus 0,64 GB Bildprojektor | Unabhängige Prüfung von Code und Anforderungen. Bei weniger Speicher ist gpt-oss-20b die erste Alternative. |
 | `fast`, optional | Auswählbar, z. B. Qwen3.5-9B Q4_K_M | etwa 5,63 GB plus Projektor | Explizit auswählbarer lesender Chat/Explorer |
 
 Die Dateigrößen sind Dezimal-GB auf dem Datenträger. Sie sind keine Messung des
@@ -787,6 +787,14 @@ Deshalb bleiben alle provisionierten Modelle auf dem Datenträger verfügbar,
 werden aber standardmäßig **nacheinander** in den GPU-Speicher geladen.
 Der lokale Router lauscht standardmäßig auf `127.0.0.1:1235`; LM Studio behält
 seinen eigenen Backend-Endpunkt, üblicherweise `127.0.0.1:1234`.
+
+### Inkling oder Nanbeige auswählen und herunterladen
+
+Starte die Provisionierung mit `-ModelAction Configure` und wähle das Modell für die gewünschte Rolle anhand seines Namens. Mit `-UseRecommendedModelsBasedOnGPU` erfolgt die Auswahl automatisch. Ohne partielles GPU-Offloading setzt die Schätzung für Nanbeige rund 22,7 GiB freien VRAM und 24,7 GiB freien RAM voraus, für Inkling rund 20,9 bzw. 22,9 GiB. LM Studio prüft die tatsächliche Konfiguration beim Setup.
+
+Nanbeige ist ein Textmodell für mehrstufige Programmieraufgaben und Werkzeugaufrufe. Inkling unterstützt Text, Bilder, Programmierassistenz und Werkzeuge. LoKiEnte empfiehlt sie bei ausreichendem Speicher für Implementierung und unabhängiges Review. Die schnellen Rollen bevorzugen kleinere Modelle. [Modellkarte Nanbeige](https://huggingface.co/Nanbeige/Nanbeige4.3-33B) · [Modellkarte Inkling](https://huggingface.co/thinkingmachines/Inkling-2-Mini)
+
+Der Downloader lädt die festgelegte Q4_K_M-Datei und bei Inkling zusätzlich den passenden BF16-Bildprojektor. Unterbrochene Downloads werden fortgesetzt. Vor der Übernahme in LM Studio prüft das Setup Bytezahl und SHA-256. Mit `pwsh -NoProfile -File .\app\tests\Test-CatalogDownloadSources.ps1` kannst du aus dem Installationsordner die veröffentlichten Prüfsummen abgleichen und je vier Bytes von den tatsächlichen Download-URLs abrufen. [GGUF-Dateien von Nanbeige](https://huggingface.co/axteam/Nanbeige4.3-33B-GGUF/tree/4557e3ac7894d484773c776f4c6d1a85918441ee) · [GGUF-Dateien von Inkling](https://huggingface.co/lmstudio-community/Inkling-2-Mini-GGUF/tree/23c938b028945d4b0fa9f71fb603b5cd1a683e71)
 
 Kilo zeigt die Modelle mit den Rollenpräfixen `[CODER HIGH]`, `[CODER FAST]`,
 `[REVIEW]` und optional `[FAST]` sowie dem jeweiligen Modellnamen. Die

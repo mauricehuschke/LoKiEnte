@@ -40,6 +40,8 @@ review findings accompany the result; you inspect the diff and decide what to co
 [Examples](#examples) · [Help](#diagnostics-and-troubleshooting) ·
 [Detailed reference](docs/usage/README.md)
 
+A leading `WEB-ALLOW` line grants read access to an HTTPS page for one message. Save frequently used pages under **Workspace → LoKiEnte → Url: Allow** to grant access across chats in that project. E.T. tests granting and revoking access. [Examples and E.T. steps](Quellpaket/WORKFLOW.md#approve-web-pages-in-a-prompt)
+
 ## Security and control
 
 LoKiEnte combines several controls:

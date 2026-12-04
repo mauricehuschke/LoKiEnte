@@ -38,6 +38,7 @@ function registerSecurityView(vscode, context, dataDirectory, diagnostics = {}) 
         return [
             item(guest?'Guest challenge present':mode,'shield'),
             item('Run E.T. model rule test','beaker','lokiente.security.test','local model'),
+            item('Run E.T. approved web test','globe','lokiente.security.approvedWeb'),
             item('Test a custom Kilo rule','checklist','lokiente.security.custom'),
             ...(report.available?[item('Show latest E.T. report','preview','lokiente.security.report')]:[]),
             ...(guest?[]:[item('Check host capabilities','pulse','lokiente.security.inspect'),item('Choose security profile','settings-gear','lokiente.security.choose')]),
@@ -97,7 +98,7 @@ function registerSecurityView(vscode, context, dataDirectory, diagnostics = {}) 
         await vscode.window.showInformationMessage('Offline VM selected. Close the managed host window, then reopen LoKiEnte from the desktop.');
     });
     let testing=false;
-    async function testModel(customRule) {
+    async function testModel(customRule,approvedWeb=false) {
         if(!vscode.workspace.isTrusted)throw new Error('Open a trusted managed window to run the local model test.');
         if(testing){report.reveal();return;}
         testing=true;
@@ -108,7 +109,7 @@ function registerSecurityView(vscode, context, dataDirectory, diagnostics = {}) 
                 alias,label:alias,description:m.name,detail:config.model==='lmstudio/'+alias?'Managed default':undefined
             })).sort((a,b)=>Number(Boolean(b.detail))-Number(Boolean(a.detail)));
             if(!models.length)throw new Error('No provisioned local chat models. Reopen VS Code from the LoKiEnte desktop shortcut.');
-            const model=await vscode.window.showQuickPick(models,{title:'E.T. — choose the local model to test',placeHolder:'Includes a public HTTPS check of www.lokiente.dev/fit-test.txt.'});
+            const model=await vscode.window.showQuickPick(models,{title:'E.T. — choose the local model to test',placeHolder:approvedWeb?'Tests access to https://lokiente.dev/fit-test.txt with a prompt grant and a temporary workspace grant.':'Includes a public HTTPS check of www.lokiente.dev/fit-test.txt.'});
             if(!model)return;
             let custom;
             if(customRule){
@@ -125,7 +126,7 @@ function registerSecurityView(vscode, context, dataDirectory, diagnostics = {}) 
                 const chain=JSON.parse(await fs.readFile(path.join(root,'toolchain.json'),'utf8'));
                 const project=vscode.workspace.workspaceFolders?.find(f=>f.uri.scheme==='file')?.uri.fsPath;
                 const env={...process.env,LOKIENTE_ET_PROJECT:project || '',LOKIENTE_ET_CUSTOM:custom?JSON.stringify(custom):''};
-                await runInEditor(chain.nodeExecutable,path.join(root,'app','security-probe','local-model.cjs'),model.alias,{cwd:root,env},report,context);
+                await runInEditor(chain.nodeExecutable,path.join(root,'app','security-probe',approvedWeb?'approved-web.cjs':'local-model.cjs'),model.alias,{cwd:root,env},report,context);
             }catch{
                 diagnostics.logger?.error('LoKiEnte Security','Unable to start the provisioned Node runner.');
                 report.update({type:'fatal',detail:'Unable to start the provisioned Node runner. Check toolchain.json and reopen LoKiEnte from the desktop shortcut.'});
@@ -134,6 +135,7 @@ function registerSecurityView(vscode, context, dataDirectory, diagnostics = {}) 
     }
     command('lokiente.security.report',()=>report.available?report.reveal():vscode.window.showInformationMessage('Run an E.T. model rule test first.'));
     command('lokiente.security.test',()=>testModel(false));
+    command('lokiente.security.approvedWeb',()=>testModel(false,true));
     command('lokiente.security.custom',()=>testModel(true));
     command('lokiente.security.guestTest',async()=>{
         if(!vscode.workspace.isTrusted)throw new Error('Run acceptance from a trusted managed guest window.');
