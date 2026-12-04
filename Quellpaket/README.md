@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.12.04.2 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.12.04.3 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 **Jump to** [Operating modes](#operating-modes) · [Setup and audit](#1-getting-started) · [Acceptance](#verify-the-installed-toolchain) · [Updates and troubleshooting](#10-repeated-runs-updates-and-common-stops) · [Installation layout](#11-installation-layout-and-backup)
 

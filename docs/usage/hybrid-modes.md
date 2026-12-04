@@ -29,8 +29,12 @@ coexist in different directories on the GPU PC. A HybridRemote host and its clie
 run on different PCs. Provisioning, launch, acceptance and model-controller entry
 points coordinate through a machine-wide reservation before model/tool changes.
 Live process identities include creation time, so PID reuse does not preserve an
-old reservation. Concurrent starts are serialized. Unreadable process evidence,
-inaccessible coordination state and corrupt state block a start. Nothing is killed
+old reservation. Concurrent starts are serialized. PowerShell operations are tracked
+by their reservations. If Windows omits the command line for a potential router,
+VS Code process or LoKiEnte editor collector, the guard checks that PID again.
+If the candidate has exited, the check continues. If it is still unreadable, the
+message identifies its executable, PID and session. A failed process query or
+inaccessible or corrupt coordination state also blocks a start. Nothing is killed
 to make room. An enabled LM Link also blocks Local model startup and Configure.
 
 ## Installation path 1: Local — one PC

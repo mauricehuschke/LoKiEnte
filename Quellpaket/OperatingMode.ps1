@@ -77,10 +77,18 @@ namespace LoKiEnte {
 }
 
 function Get-ShadowModeProcesses {
-    # Also discover older installations which have no coordination record yet.
-    $filter="Name = 'node.exe' OR Name = 'Code.exe' OR Name = 'pwsh.exe' OR Name = 'powershell.exe' OR Name = 'LoKiEnte.exe'"
+    # Find surviving routers and editors even without a coordination record.
+    # PowerShell provisioning and runtime operations hold their own registered leases.
+    $filter="Name = 'node.exe' OR Name = 'Code.exe' OR Name = 'LoKiEnte.exe'"
     foreach($process in @(Get-CimInstance Win32_Process -Filter $filter -OperationTimeoutSec 10 -ErrorAction Stop)){
-        if(-not $process.CommandLine){throw "Cannot inspect process $($process.ProcessId) for operating-mode conflicts. No new mode started."}
+        if([string]::IsNullOrWhiteSpace($process.CommandLine)){
+            $processId=[uint32]$process.ProcessId
+            $process=Get-CimInstance Win32_Process -Filter "ProcessId = $processId AND ($filter)" -OperationTimeoutSec 10 -ErrorAction Stop
+            if($null -eq $process){continue}
+            if([string]::IsNullOrWhiteSpace($process.CommandLine)){
+                throw "Cannot inspect process $($process.Name) (PID $processId, session $($process.SessionId)) for operating-mode conflicts: Windows did not return its command line on retry. Check this process on this PC and retry. No new mode started."
+            }
+        }
         $arguments=@(ConvertFrom-ShadowModeCommandLine $process.CommandLine)
         $roots=@()
         $component='Router'
