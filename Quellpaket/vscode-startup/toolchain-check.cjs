@@ -73,9 +73,9 @@ function runNative(file, args, { cwd, env = process.env, timeoutMs = 120000, sig
     });
 }
 
-function inspectKiloEvents(stdout, marker, file) {
+function inspectKiloEvents(stdout, marker, file, cwd = process.cwd()) {
     const events = stdout.split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
-    const equalPath = value => typeof value === 'string' && path.resolve(value).toLowerCase() === path.resolve(file).toLowerCase();
+    const equalPath = value => typeof value === 'string' && path.resolve(cwd, value).toLowerCase() === path.resolve(cwd, file).toLowerCase();
     const read = events.some(e => e.type === 'tool_use' && e.part?.tool === 'read' && e.part.state?.status === 'completed' && equalPath(e.part.state.input?.filePath) && e.part.state.output?.includes(marker));
     const reply = events.filter(e => e.type === 'text').map(e => e.part?.text || '').join('');
     const finished = events.some(e => e.type === 'step_finish' && ['stop', 'end_turn'].includes(e.part?.reason));
@@ -376,7 +376,7 @@ async function checkToolchain({ vscode, root, logger, env = process.env, reportP
                 const prompt = `Explanation-only question: what exact string is in ${file}? Use your read tool to read that file and answer only with its contents. Do not edit files, execute commands or start a development workflow.`;
                 const result = await native(binary, ['run', '--format', 'json', '--agent', 'shadow-chat', '--model', `lmstudio/${alias}`, '--title', `LoKiEnte acceptance ${runId}`, prompt], { cwd: project, env, timeoutMs: 300000 });
                 if (result.code !== 0) throw new Error(`Kilo model run failed (exit ${result.code}). Read the LoKiEnte output for Kilo/runtime errors.`);
-                const evidence = inspectKiloEvents(result.stdout, marker, file);
+                const evidence = inspectKiloEvents(result.stdout, marker, file, project);
                 if (!evidence.read || !evidence.replyMatches || !evidence.finished || evidence.error) throw new Error('No complete real read-tool -> model-response round trip was observed.');
                 return `Real embedded Kilo, read tool and final LM Studio response passed for ${alias}; no scripted responses were supplied.`;
             });

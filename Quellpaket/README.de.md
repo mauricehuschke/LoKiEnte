@@ -6,7 +6,7 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.12.04.1 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.12.04.2 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 **Direkt zu** [Betriebsarten](#betriebsarten) · [Einrichtung und Audit](#1-start-in-wenigen-schritten) · [Abnahme](#installierte-toolkette-prüfen) · [Updates und Fehlersuche](#10-wiederholung-updates-und-typische-stopps) · [Dateiaufbau](#11-dateiaufbau-und-sicherung)
 
