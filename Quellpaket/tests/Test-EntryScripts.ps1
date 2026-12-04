@@ -11,9 +11,17 @@ param($InstallRoot,[switch]$AuditOnly,$UpdatePolicy)
 @{root=$InstallRoot;audit=[bool]$AuditOnly;policy=$UpdatePolicy;explicitPolicy=$PSBoundParameters.ContainsKey("UpdatePolicy")}|ConvertTo-Json -Compress
 '@)
     $pwsh=(Get-Process -Id $PID).Path
-    $result=Invoke-ShadowNative $pwsh @('-NoProfile','-File',(Join-Path $root 'Provision-Run.ps1')) -WorkingDirectory ([IO.Path]::GetTempPath()) -Quiet
+    $runner=Join-Path $root 'Run-FromDirectory.ps1'
+    [IO.File]::WriteAllText($runner,@'
+param($WorkingPath,$HelperPath)
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath $WorkingPath
+& $HelperPath
+exit $LASTEXITCODE
+'@)
+    $result=Invoke-ShadowNative $pwsh @('-NoProfile','-File',$runner,'-WorkingPath',([IO.Path]::GetTempPath()),'-HelperPath',(Join-Path $root 'Provision-Run.ps1')) -WorkingDirectory ([IO.Path]::GetTempPath()) -Quiet
     $default=$result.StdOut|ConvertFrom-Json
-    if($default.root -cne 'D:\LoKi' -or $default.explicitPolicy){throw 'Update default target is wrong'}
+    if([IO.Path]::GetFullPath($default.root).TrimEnd('\','/') -ine [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/') -or $default.explicitPolicy){throw "Provisioning must default to the working directory, independently of the helper location. Observed: $($result.StdOut); expected: $([IO.Path]::GetTempPath())"}
     $install=Join-Path $root "custom install"
     $result=Invoke-ShadowNative $pwsh @('-NoProfile','-File',(Join-Path $root 'Provision-Run.ps1'),'-InstallRoot',$install,'-AuditOnly','-UpdatePolicy','latest') -WorkingDirectory ([IO.Path]::GetTempPath()) -Quiet
     $data=$result.StdOut|ConvertFrom-Json

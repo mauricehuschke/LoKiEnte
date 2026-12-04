@@ -1,14 +1,22 @@
 # LoKiEnte — local AI development with VS Code, Kilo and LM Studio
 
+<p>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" title="Provision-LoKiEnte.ps1"><img src="assets/badge-windows-download.svg" alt="Latest Local installer" height="26"></a>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte-HybridRemote.ps1" title="Provision-LoKiEnte-HybridRemote.ps1"><img src="assets/badge-hybrid-remote-download.svg" alt="Latest HybridRemote installer" height="26"></a>
+  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte-HybridClient.ps1" title="Provision-LoKiEnte-HybridClient.ps1"><img src="assets/badge-hybrid-client-download.svg" alt="Latest HybridClient installer" height="26"></a>
+</p>
+
 [Deutsch](README.de.md)
+
+[Choose an installer](#three-operating-modes-provisioning-commands) · [Hybrid setup and switching modes](docs/usage/hybrid-modes.md)
 
 <p align="center">
   <img src="assets/lokiente-preview.png" width="200" alt="LoKiEnte: a duck with a green Loki helmet and golden horns">
 </p>
 
-LoKiEnte sets up a local AI development environment on Windows. You work in
-**VS Code**, describe changes to **Kilo Code**, and run your models through
-**LM Studio** on your own machine.
+LoKiEnte lets you develop on Windows in **VS Code** with **Kilo Code**.
+**LM Studio** runs the models on your development PC or on a separate GPU host
+connected through LM Link.
 
 Its focus is **code changes you can inspect and verify**. Separate agent roles
 prepare the task, plan, write tests, implement and review. Local test results and
@@ -28,7 +36,7 @@ review findings accompany the result; you inspect the diff and decide what to co
   discovery, cloning and repairing moved paths. Reprovisioning preserves custom
   project settings and backs up managed changes.
 
-[Security](#security-and-control) · [Install](#quick-install-latest-release) ·
+[Security](#security-and-control) · [Install](#three-operating-modes-provisioning-commands) ·
 [Examples](#examples) · [Help](#diagnostics-and-troubleshooting) ·
 [Detailed reference](docs/usage/README.md)
 
@@ -38,8 +46,7 @@ A leading `WEB-ALLOW` line grants read access to an HTTPS page for one message. 
 
 LoKiEnte combines several controls:
 
-- **Local inference:** the managed configuration uses LM Studio through local
-  loopback endpoints. API tokens are supplied through environment variables.
+- **Model requests:** Kilo reaches the router over loopback on the development PC. In hybrid mode the paired GPU host processes requests through LM Link. API tokens come from the designated environment variable.
 - **Tool permissions:** Kilo file and network permissions are checked with
   concrete permitted and denied operations. The [E.T. check](#et-security-check)
   reports tool enforcement separately from the model's response to instructions.
@@ -66,11 +73,8 @@ the desktop shortcut. Start with the bundled example before using your own task.
 
 - **Windows x64** on a PC, workstation or suitable VM. Linux and macOS are not
   supported by this installer.
-- **Enough RAM, VRAM and disk space** for the selected models. Provisioning
-  checks resources and offers suitable profiles. Automatic GPU checks target
-  NVIDIA; other GPUs and CPU-only systems are not validated as equivalent setups.
-- **Internet access for installation and downloads.** Models run locally;
-  your project tools may still require network access.
+- **Local and HybridRemote** require a supported NVIDIA GPU and enough RAM, VRAM and disk space for the selected models. **HybridClient** needs an LM Link connection to the host. Optional indexing uses the client’s CPU and RAM.
+- Installation needs internet access for tools and model downloads.
 - A regular Windows user account. **Windows PowerShell 5.1 can start the
   installer**, which provisions the required tools and PowerShell 7.4 or newer.
 - For your own code tasks: a Git repository with at least one commit, installed
@@ -90,61 +94,105 @@ guides are available; third-party programs follow their own locale.
 <a id="command-prompt-cmd-using-windows-curl"></a>
 <a id="gnu-wget-if-installed-run-from-cmd"></a>
 
-### Quick install: latest release
+<a id="quick-install-latest-release"></a>
 
-<p>
-  <a href="https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1"><img src="assets/badge-windows-download.svg" alt="Latest Windows installer"></a>
-  <a href="docs/usage/README.md#quick-install-latest-release"><img src="assets/badge-provisioning.svg" alt="Detailed provisioning guide"></a>
-</p>
+### Three operating modes: provisioning commands
 
-1. Download [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   and its [SHA-256 file](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)
-   into a dedicated permanent folder, for example `D:\LoKiEnte`.
-2. Open that folder in File Explorer, type `powershell` in the address bar and
-   press Enter.
-3. Verify the checksum and start provisioning:
+| Mode | Installer | Machine |
+| --- | --- | --- |
+| Local | [Provision-LoKiEnte.ps1](Provision-LoKiEnte.ps1) · [SHA-256](Provision-LoKiEnte.ps1.sha256) | Development and models on one PC |
+| HybridRemote | [Provision-LoKiEnte-HybridRemote.ps1](Provision-LoKiEnte-HybridRemote.ps1) · [SHA-256](Provision-LoKiEnte-HybridRemote.ps1.sha256) | GPU host, for example the Shadow PC |
+| HybridClient | [Provision-LoKiEnte-HybridClient.ps1](Provision-LoKiEnte-HybridClient.ps1) · [SHA-256](Provision-LoKiEnte-HybridClient.ps1.sha256) | Development PC connected to the host through LM Link |
+
+The buttons above point to the latest release. Each download becomes available when that release includes the corresponding installer. To test this branch, use the script and checksum from the same table row. Verify the downloaded file before running it. [Verify SHA-256](docs/usage/README.md#sha-256)
+
+Open PowerShell **in the desired installation directory**. Every command below
+explicitly uses `-InstallRoot (Get-Location).Path`; this is also the default for
+all three installers, even if the PS1 is stored elsewhere. For updates, open the
+existing installation directory. Local and HybridRemote on the GPU PC need
+separate directories; **only one installation may run at a time**.
+
+**Hybrid order: provision Remote → start Remote → transfer the manifest → provision Client.**
+Local is the alternative for one PC. For everyday hybrid use, start the host before
+the client; stop the client before the host.
+
+#### Installation path 1: Local — everything on one PC
+
+Place the Local installer in the desired directory and run:
 
 ```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    $expected = ((Get-Content .\Provision-LoKiEnte.ps1.sha256 -Raw).Trim() -split '\s+')[0]
-    $actual = (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash
-    if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ne $expected) { throw 'Installer checksum verification failed.' }
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
-}
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
-The installer embeds the package; no repository clone or separate source ZIP is
-needed. Without `-InstallRoot`, **the PS1's folder becomes the installation
-directory**. For updates, select your exact existing directory. Base applications
-and LM Studio model files retain their own locations.
+#### Installation path 2: HybridRemote — prepare and start the GPU host first
 
-Confirm the displayed directory with `y`, review the proposed models and finish
-any requested LM Studio first-run setup. Dual mode is the default: a role-based
-model pool used in controlled succession. Indexing defaults to Off. Additional
-Fast models, partial GPU offload and Single mode are described in the
-[installation variants](docs/usage/README.md#quick-install-latest-release).
+On the GPU PC, with LM Link initially disabled:
 
-The checksum verifies that the two downloads match; it is not a digital signature.
-For a download pinned to one release and verified automatically, use the
-[PowerShell download block](docs/usage/README.md#powershell-recommended-with-checksum-verification).
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+Complete acceptance, close its VS Code window and start **LoKiEnte HybridRemote**
+or run this from the host installation directory:
+
+```powershell
+pwsh -NoProfile -File .\app\Start-LocalAI.ps1
+```
+
+Complete any required LM Link sign-in. The active host exports `hybrid-host.json`
+in its installation directory. **Keep the host running before continuing on the client.**
+
+#### Installation path 3: HybridClient — continue after the host is ready
+
+Transfer the host's `hybrid-host.json` and place it **in the same directory as
+`Provision-LoKiEnte-HybridClient.ps1`** on the development PC. Complete LM Studio
+first-run setup and LM Link pairing when requested. Run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+The installer finds the adjacent manifest automatically and reads the device
+identifier from it. You do not need to open the JSON or copy its identifier.
+If the file is stored elsewhere, specify its path instead:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridClient.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -RemoteManifestPath 'C:\Transfers\hybrid-host.json' -IndexingMode Off -UpdatePolicy lts -SilentMode -WorkspaceTrust -RunAcceptanceTest
+```
+
+An explicit path takes priority over an adjacent file. Relative explicit paths
+are relative to the current PowerShell directory. An existing device binding is
+checked; an intentional host change also requires `-RemoteDeviceIdentifier` with
+the new device identifier. Invalid or mismatched files stop configuration.
+
+#### Hybrid updates: keep the order and reuse the manifest
+
+Replace the installer and its checksum in the existing installation directory.
+A manifest beside the client installer remains usable after replacement. Configure
+prefers an explicit path, then the adjacent file, then the saved path. Keep reuses
+the saved model configuration without requiring a new manifest. After changing
+the host's models, stop client then host, configure/start the host, transfer its
+newly exported manifest and run client Configure again. Account pairing, Workspace
+Trust and visible Kilo completion still require your input/observation.
+[Setup, stopping and switching modes](docs/usage/hybrid-modes.md) ·
+[Ordered target tests](docs/usage/hybrid-tests.md).
 
 ### Verify the installed toolchain
 
-Provisioning asks **Run the real VS Code/Kilo/LM Studio acceptance? [Y/n]**.
-Enter runs it. You can also select `-RunAcceptanceTest` or `-SkipAcceptanceTest`
-explicitly; skipping leaves the environment unverified.
+The three installation commands above start acceptance with `-RunAcceptanceTest`. If you omit that switch, press Enter at the installer’s acceptance prompt to run the check.
 
 In the new VS Code window, review and grant Workspace Trust for the generated
 test folder. If needed, choose **Manage Workspace Trust**. At the end, confirm
 that the completed response is actually visible in Kilo. The check exercises the
-installed extensions, CLI tools and real local model exchanges.
+installed extensions, CLI tools and real model requests on the machine selected by your operating mode.
 
 Read **Output → LoKiEnte** and `diagnostics/toolchain/latest.json`.
 Only complete required evidence produces **PASS**; `FAIL`, `BLOCKED` and `SKIPPED`
 need attention. [Test procedure and reports](docs/usage/README.md#verify-the-installed-toolchain)
 
 ### Everyday use
+
+For hybrid use, start HybridRemote on the GPU PC first. Follow the steps below on the development PC running Local or HybridClient.
 
 1. Open the **LoKiEnte desktop shortcut** and select a project. The dialog also
    offers **Browse folder**, **Find Git projects**, **Clone repository** and
@@ -250,10 +298,12 @@ inference proof. [Detailed diagnostics](docs/usage/README.md#desktop-projects-an
 ## Update: replace the installer and provision again
 
 Stop active tasks, close LoKiEnte VS Code windows, download and verify the current
-installer, and run it with your **exact existing installation directory**:
+installer for the installed role, and open PowerShell in the **existing installation directory**.
+
+This example updates **Local**. For a hybrid update, follow the [host and client sequence](docs/usage/hybrid-modes.md#updates-and-the-manifest).
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot 'D:\LoKi'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 ```
 
 Enter keeps a matching existing model setup; `-ModelAction Configure` selects and

@@ -12,7 +12,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 foreach($file in @('Common.ps1','Runtime.ps1','ModelPool.ps1','Router.ps1','AgentTemplates.ps1','ModelSelection.ps1','Ripgrep.ps1','Workspace.ps1','ProjectSelection.ps1','DesktopRunner.ps1','ToolchainAcceptance.ps1')){. (Join-Path $PSScriptRoot $file)}
 Initialize-ShadowToolchainLogging -InstallRoot $InstallRoot
+$modeLease=$null
 try{
+    $modeLease=Enter-ShadowOperatingMode -InstallRoot $InstallRoot
     if($DependenciesOnly){
         if(-not $WorkingDirectory -or -not $ResultPath){throw 'Dependency acceptance requires WorkingDirectory and ResultPath.'}
         $result=Test-ShadowToolchainDependencies -InstallRoot $InstallRoot -WorkingDirectory $WorkingDirectory -ResultPath $ResultPath
@@ -39,3 +41,4 @@ try{
     Write-Error -Message $_.Exception.Message -ErrorAction Continue
     exit 1
 }
+finally{Exit-ShadowOperatingMode -Lease $modeLease}

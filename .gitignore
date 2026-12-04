@@ -26,6 +26,8 @@
 /workspaces.json
 /model-selection.json
 /shadow-local-ai-install.json
+/installation-mode.json
+/hybrid-host.json
 /provisioning.lock
 /.sync-exclude.lst
 /ShadowLocalAI-Provisioning.zip

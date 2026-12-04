@@ -7,17 +7,29 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
+$modeLease=$null
 try {
     . (Join-Path $PSScriptRoot 'Common.ps1')
     Initialize-ShadowToolchainLogging -InstallRoot $InstallRoot
     . (Join-Path $PSScriptRoot 'ModelPool.ps1')
+    $modeLease=Enter-ShadowOperatingMode -InstallRoot $InstallRoot
     $result=Switch-ShadowLocalModel -InstallRoot $InstallRoot -Alias $Alias
     [IO.File]::WriteAllText($ResultPath,($result|ConvertTo-Json -Depth 10 -Compress),[Text.UTF8Encoding]::new($false))
     exit 0
 } catch {
     $failure=$_
     $code=if($failure.Exception.Data['ShadowNativeTimeout']){if($failure.Exception.Data['ShadowControllerUncertain']){'controller_timeout'}else{'controller_check_timeout'}}elseif($failure.Exception.Data['ShadowRuntimeCompatibilityFailure']){'runtime_incompatible'}elseif($failure.Exception.Data['ShadowResourceFitFailure']){'resource_fit'}elseif($failure.Exception.Data['ShadowModelLoadFailure']){'model_load_failed'}elseif($failure.Exception.Data['ShadowModelVerificationFailure']){'model_unverified'}elseif($failure.Exception.Data['ShadowModelConflict']){'model_conflict'}elseif($failure.Exception.Data['ShadowModelBusy']){'model_busy'}elseif($failure.Exception.Data['ShadowLoopbackFailure']){'backend_not_loopback'}elseif($failure.Exception.Data['ShadowAuthenticationFailure']){'backend_authentication'}else{'controller_rejected'}
-    $message=if($code -eq 'controller_timeout'){
+    if($failure.Exception.Data['ShadowOperatingModeConflict']){$code='operating_mode_conflict'}
+    if($failure.Exception.Data['ShadowHybridFailure'] -cin @('remote_offline','remote_binding','remote_busy')){$code=[string]$failure.Exception.Data['ShadowHybridFailure']}
+    $message=if($code -eq 'operating_mode_conflict'){
+        'Another LoKiEnte operating mode is active on this PC. Close its managed windows and run its app/Stop-LoKiEnte.ps1 before changing modes.'
+    }elseif($code -eq 'remote_offline'){
+        'The bound LM Link device is offline or unavailable. Restore the host connection and retry. No local fallback was started.'
+    }elseif($code -eq 'remote_binding'){
+        'The bound remote model file or variant is missing, changed or ambiguous. Check the host manifest and model catalog before retrying.'
+    }elseif($code -eq 'remote_busy'){
+        'The bound host has a busy, foreign or unverified model instance. Finish its work before retrying; no foreign model was unloaded.'
+    }elseif($code -eq 'controller_timeout'){
         'LM Studio model loading or command output exceeded its deadline. Inspect LM Studio before restarting LoKiEnte; another load will not be started automatically.'
     }elseif($code -eq 'controller_check_timeout'){
         'An LM Studio status, catalog or memory check exceeded its deadline. Check LM Studio responsiveness and the local command log, then retry.'
@@ -56,3 +68,4 @@ try {
     Write-Error -Message 'Local model switch failed. Check the control report.' -ErrorAction Continue
     exit 1
 }
+finally{Exit-ShadowOperatingMode -Lease $modeLease}

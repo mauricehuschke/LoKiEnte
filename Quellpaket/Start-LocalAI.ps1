@@ -21,10 +21,25 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Workspace.ps1')
 . (Join-Path $PSScriptRoot 'ProjectSelection.ps1')
 . (Join-Path $PSScriptRoot 'DesktopRunner.ps1')
+. (Join-Path $PSScriptRoot 'OperatingMode.ps1')
+. (Join-Path $PSScriptRoot 'HybridRuntime.ps1')
 Initialize-ShadowToolchainLogging -InstallRoot $InstallRoot
+$modeLease=$null
+$keepLinkActive=$false
 try {
     if(-not $IsWindows){throw 'This launcher is designed for Windows.'}
     $InstallRoot=[IO.Path]::GetFullPath($InstallRoot)
+    $mode=Get-ShadowOperatingMode $InstallRoot
+    $modeLease=Enter-ShadowOperatingMode -InstallRoot $InstallRoot -Mode $mode
+    if($mode -eq 'HybridRemote'){
+        $chain=Get-Content -LiteralPath (Join-Path $InstallRoot 'toolchain.json') -Raw|ConvertFrom-Json
+        $pool=Get-Content -LiteralPath (Join-Path $InstallRoot 'runtime/model-pool.json') -Raw|ConvertFrom-Json
+        # Reserve the mode even if login/access fails after Link was enabled.
+        $keepLinkActive=$true
+        Set-ShadowOperatingModeLinkActive -Lease $modeLease
+        $null=Start-ShadowHybridHost -InstallRoot $InstallRoot -Pool $pool -Toolchain $chain
+        return
+    }
     $securityScript=Join-Path $PSScriptRoot 'SecurityProfile.ps1'
     if($ResetSecurityProfile){& $securityScript -Action Disable -InstallRoot $InstallRoot;return}
     $policyFile=Join-Path $InstallRoot 'security/profile.json'
@@ -32,6 +47,7 @@ try {
         $policy=Get-Content -LiteralPath $policyFile -Raw | ConvertFrom-Json -ErrorAction Stop
         if($policy.schema -ne 1 -or $policy.mode -cnotin @('standard','offline-vm')){throw 'Invalid security profile. Repair it or explicitly reset the profile.'}
         if($policy.mode -ceq 'offline-vm'){
+            if($mode -ne 'Local'){throw 'The offline VM profile is available only in Local mode.'}
             if($PauseOnError -or $Desktop){
                 Add-Type -AssemblyName System.Windows.Forms
                 $choice=[Windows.Forms.MessageBox]::Show(
@@ -61,6 +77,12 @@ try {
     $startIndex=Select-ShadowIndexingForLaunch -Mode $indexingMode -StartIndexing:$StartIndexing -Desktop:$Desktop
     if($chain.ContainsKey('modelMode') -and $chain.modelMode -eq 'Dual'){
         $pool=Get-Content -LiteralPath (Join-Path $InstallRoot 'runtime/model-pool.json') -Raw|ConvertFrom-Json
+        if($mode -eq 'HybridClient'){
+            Set-ShadowOperatingModeLinkActive -Lease $modeLease
+            $keepLinkActive=$true
+            $null=Enable-ShadowHybridLink -LmsPath $pool.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
+            foreach($profile in $pool.Profiles){$null=Assert-ShadowRemoteProfile -Pool $pool -Profile $profile -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')}
+        }
         $router=Start-ShadowModelRouter -InstallRoot $InstallRoot -Pool $pool -NodePath $chain.nodeExecutable -PowerShellPath $chain.powerShellExecutable
         if($startIndex){$embedding=Initialize-ShadowEmbeddingModel -InstallRoot $InstallRoot -Pool $pool -Definition (Get-ShadowEmbeddingDefinition)}
         else{Stop-ShadowEmbeddingModel -InstallRoot $InstallRoot -Pool $pool;$embedding=Set-ShadowIndexingInactive -InstallRoot $InstallRoot -Mode $indexingMode}
@@ -69,6 +91,7 @@ try {
         $configuration=New-ShadowAgentConfiguration -InstallRoot $InstallRoot -ModelCatalog (Get-ShadowPoolCatalog $pool) -MainModel $primary -ApiBaseUrl $router.ApiBaseUrl -ApiTokenEnvironmentVariable $pool.ApiTokenEnvironmentVariable @embeddingArguments
     }else{
         $state=Get-Content -LiteralPath $runtimeFile -Raw|ConvertFrom-Json
+        $null=Assert-ShadowLinkDisabled -LmsPath $state.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
         $runtime=Configure-LocalRuntime -StateRoot (Join-Path $InstallRoot 'runtime') -LmsPath $state.LmsPath -ModelKey $state.ModelPath -ContextLength $state.ContextLength -Port $state.Port -DownloadModel $false -ApiTokenEnvironmentVariable $state.ApiTokenEnvironmentVariable -AllowUnfitAttempt:($chain.ContainsKey('allowUnfitAttempt') -and $chain.allowUnfitAttempt -eq $true)
         if($runtime.Status -cnotin @('Ready','Deferred')){throw 'Local model status is unknown.'}
         $singleName=if($runtime.Status -ceq 'Deferred'){'LoKiEnte local [NOT YET VERIFIED]'}else{'LoKiEnte local - verified workflow'}
@@ -99,7 +122,7 @@ try {
 } catch {
     Write-ShadowToolchainEvent -Component 'Launcher' -Level ERROR -Message $_.Exception.Message
     Write-Error -Message $_.Exception.Message -ErrorAction Continue
-    if($Desktop){
+    if($Desktop -and $modeLease){
         try{
             $chain=Get-Content -LiteralPath (Join-Path $InstallRoot 'toolchain.json') -Raw|ConvertFrom-Json
             $environment=@{LOKIENTE_MANAGED_VSCODE='1';LOKIENTE_INSTALL_ROOT=$InstallRoot;LOKIENTE_VSCODE_DATA_DIR=(Join-Path $InstallRoot 'vscode-data');LOKIENTE_STARTUP_DIAGNOSTICS_ONLY='1';LOKIENTE_STARTUP_VERSION=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'vscode-startup/package.json') -Raw|ConvertFrom-Json).version}
@@ -111,3 +134,4 @@ try {
     }
     exit 1
 }
+finally{Exit-ShadowOperatingMode -Lease $modeLease -KeepLinkActive:$keepLinkActive}

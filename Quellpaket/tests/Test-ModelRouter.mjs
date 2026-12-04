@@ -94,7 +94,7 @@ test('resource refusal is reported explicitly by the real controller process', a
   try {
     await copyFile(fileURLToPath(new URL('../Switch-LocalModel.ps1', import.meta.url)), script);
     await copyFile(fileURLToPath(new URL('../Common.ps1', import.meta.url)), path.join(root, 'Common.ps1'));
-    await writeFile(path.join(root, 'ModelPool.ps1'), `function Switch-ShadowLocalModel {\n` +
+    await writeFile(path.join(root, 'ModelPool.ps1'), `function Enter-ShadowOperatingMode { param($InstallRoot); return $null }\nfunction Exit-ShadowOperatingMode { param($Lease) }\nfunction Switch-ShadowLocalModel {\n` +
       `param($InstallRoot,$Alias)\n$error=[InvalidOperationException]::new('synthetic')\n` +
       `if($Alias -eq 'coder-fast'){$error.Data['ShadowModelVerificationFailure']=$true}` +
       `elseif($Alias -eq 'review'){$error.Data['ShadowRuntimeCompatibilityFailure']=$true}` +
@@ -158,6 +158,10 @@ test('controller refusals name the actionable cause and retain private details l
     await copyFile(fileURLToPath(new URL('../Switch-LocalModel.ps1', import.meta.url)), script);
     await copyFile(fileURLToPath(new URL('../Common.ps1', import.meta.url)), path.join(root, 'Common.ps1'));
     for (const [flag, code, message, status = 503, uncertain = false] of [
+      ['ShadowOperatingModeConflict', 'operating_mode_conflict', 'stop that installation', 409],
+      ['ShadowHybridFailure:remote_offline', 'remote_offline', 'no local fallback'],
+      ['ShadowHybridFailure:remote_binding', 'remote_binding', 'manifest'],
+      ['ShadowHybridFailure:remote_busy', 'remote_busy', 'bound host'],
       ['ShadowModelConflict', 'model_conflict', 'manually loaded'],
       ['ShadowModelBusy', 'model_busy', 'still busy'],
       ['ShadowLoopbackFailure', 'backend_not_loopback', '127.0.0.1'],
@@ -166,9 +170,12 @@ test('controller refusals name the actionable cause and retain private details l
       ['ShadowNativeTimeout', 'controller_check_timeout', 'exceeded its deadline', 504],
       ['ShadowNativeTimeout', 'controller_timeout', 'another load will not be started', 504, true],
     ]) {
-      await writeFile(path.join(root, 'ModelPool.ps1'), `function Switch-ShadowLocalModel {\n` +
+      // This test isolates controller-error mapping. Machine exclusion is
+      // exercised with real child processes by Test-OperatingMode.ps1.
+      const [errorFlag, errorValue] = flag.split(':');
+      await writeFile(path.join(root, 'ModelPool.ps1'), `function Enter-ShadowOperatingMode { param($InstallRoot); return $null }\nfunction Exit-ShadowOperatingMode { param($Lease) }\nfunction Switch-ShadowLocalModel {\n` +
         `param($InstallRoot,$Alias)\n$error=[InvalidOperationException]::new('private-fixture-detail')\n` +
-        `$error.Data['${flag}']=$true\n$error.Data['ShadowControllerUncertain']=${uncertain ? '$true' : '$false'}\nthrow $error\n}\n`);
+        `$error.Data['${errorFlag}']=${errorValue ? `'${errorValue}'` : '$true'}\n$error.Data['ShadowControllerUncertain']=${uncertain ? '$true' : '$false'}\nthrow $error\n}\n`);
       const switcher = makePowerShellSwitcher({ installRoot: root, pwsh: 'pwsh.exe', switchScript: script });
       await assert.rejects(() => switcher({ Alias: 'coder-high' }),
         error => error.code === code && error.status === status && !!error.fatal === uncertain &&

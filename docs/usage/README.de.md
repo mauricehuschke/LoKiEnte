@@ -2,40 +2,30 @@
 
 [English](README.md) · [Projektübersicht](../../README.de.md)
 
-Diese Referenz enthält die ausführlichen Einrichtungsvarianten, Befehle und
-Diagnoseabläufe. Für die erste Installation beginne mit der Projektübersicht.
+Für die Ersteinrichtung wähle in der [Projektanleitung](../../README.de.md#drei-betriebsmodi-provisionierungsbefehle) deinen Betriebsmodus. Die [Hybridanleitung](hybrid-modes.de.md) führt vom Start des Hosts bis zur Abnahme des Clients.
 
-## Schnellinstallation: aktuelles Release
+**Direkt zu** [Modelloptionen](#modelloptionen-für-local) · [Abnahme](#installierte-toolkette-prüfen) · [Updates](#update-installer-ersetzen-und-erneut-provisionieren) · [Parameter](#sämtliche-parameter-des-provisionierungsskripts) · [Fehlersuche](#häufige-fragen)
 
-Lade das [aktuelle Release](https://github.com/mauricehuschke/LoKiEnte/releases/latest)
-oder direkt den [eigenständigen Installer](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1) herunter. Die PS1 enthält das
-vollständige Quellpaket; die GitHub-Quellcode-ZIP und ein Repository-Klon sind nicht nötig.
+## SHA-256
 
-### Installer herunterladen und direkt aus seinem Ordner starten
-
-1. Lade [Provision-LoKiEnte.ps1](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   herunter und speichere sie in dem Ordner, in dem LoKiEnte dauerhaft liegen soll,
-   beispielsweise `D:\LoKiEnte`. Für ein Update verwende deinen bisherigen Installationsordner.
-2. Öffne diesen Ordner im Explorer, tippe `powershell` in die Adresszeile und
-   drücke Enter. Windows PowerShell startet dadurch im Ordner mit der PS1.
-3. Kopiere **einen** der folgenden Befehle. Prüfe und bestätige anschließend
-   den Installationsordner und die vorgeschlagene Modellauswahl.
-
-Ohne `-InstallRoot` verwendet der Installer **den Ordner, in dem die PS1 liegt**
-für seine verwaltete Umgebung. Der Downloadordner wird damit zum Installationsordner;
-verwende einen eigenen, dauerhaften Ordner. Die Basisprogramme und die Modelldateien
-von LM Studio behalten ihre eigenen Speicherorte.
-
-Der aktuelle Dateiname lautet `Provision-LoKiEnte.ps1`. Wenn du bisher
-`Provision-ShadowLocalAI.ps1` verwendet hast, ersetze diesen Namen im Befehl.
-Die neue PS1 kann die bestehende Installation im selben Ordner aktualisieren.
-Liegt der Download woanders, ergänze den Befehl um `-InstallRoot "D:\LoKi"` und
-ersetze `D:\LoKi` durch deinen tatsächlichen bisherigen Installationspfad.
-
-#### Empfohlener Einstieg: Dual-Modellpool
+Lade das Skript für deine Rolle und die gleichnamige `.sha256`-Datei aus demselben Release oder Branch in einen Ordner. Öffne PowerShell dort und gib auf Nachfrage den Dateinamen des Skripts ein.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual
+$installer = Read-Host 'Installer filename (.ps1)'
+$expected = ((Get-Content -LiteralPath "$installer.sha256" -Raw -ErrorAction Stop).Trim() -split '\s+')[0]
+$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256 -ErrorAction Stop).Hash
+if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ne $expected) { throw 'Installer checksum mismatch' }
+'OK: SHA-256'
+```
+
+## Modelloptionen für Local
+
+Die folgenden Beispiele verwenden `Provision-LoKiEnte.ps1` im aktuellen Installationsordner. Wähle einen Befehl entsprechend deinem Modellbedarf.
+
+### Empfohlener Einstieg: Dual-Modellpool
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual
 ```
 
 Verwendet den Modellpool für Coding-/Review-Rollen und den lokalen Router.
@@ -43,20 +33,20 @@ Hardwareprüfungen unterstützen die Modellauswahl; teilweises CPU/RAM-Offload i
 bei einer neuen Installation nicht aktiviert. `Dual` ist auch der Standard ohne
 diese Option. Es bedeutet nicht, dass zwei Modelle gleichzeitig Inferenz ausführen.
 
-#### Dual-Pool mit zusätzlichem Fast-Modell
+### Dual-Pool mit zusätzlichem Fast-Modell
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel
 ```
 
 Bietet zusätzlich ein kleines Modell für die optionale, lesende Fast-Rolle an.
 Es ist vom regulären Profil Coder Fast getrennt und benötigt zusätzlichen
 Modellspeicher auf dem Datenträger. Der Name garantiert keinen gemessenen Geschwindigkeitsgewinn.
 
-#### Dual-Pool mit Fast-Modell und teilweisem GPU-Offload
+### Dual-Pool mit Fast-Modell und teilweisem GPU-Offload
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
 ```
 
 Dies ist die bisher mit dem alten Installernamen verwendete Kombination. Sie erlaubt
@@ -65,10 +55,10 @@ nicht passt. Sie kommt bei knappem Grafikspeicher und ausreichend Arbeitsspeiche
 infrage. Größere Modelle können dadurch nutzbar werden, Antworten aber deutlich
 langsamer ausfallen. Die Hardwareprüfungen bleiben aktiv.
 
-#### Einfachere Alternative: ein Coding-Modell
+### Einfachere Alternative: ein Coding-Modell
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
 ```
 
 Verwendet ein Coding-Modell statt des rollenbasierten Modellpools. Geeignet für eine
@@ -89,7 +79,7 @@ Für einen automatischen Download mit Prüfsummenprüfung verwende den folgenden
 Benötigt Paket **2026.11.27.6 oder neuer**.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 - `-UseRecommendedModelsBasedOnGPU` wählt für alle angeforderten Rollen aktuelle
@@ -139,13 +129,13 @@ Ergänze deine üblichen Modelloptionen um eine dieser Startarten:
 
 ```powershell
 # Standard: Speicher für Coding und Review freihalten
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
 
 # Indizierung vorbereiten, bei jedem Desktopstart nachfragen
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
 
 # Indizierung für in Kilo freigegebene Projekte automatisch starten
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
 ```
 
 Nach einem Moduswechsel alle LoKiEnte-VS-Code-Fenster vollständig schließen und
@@ -173,16 +163,17 @@ und Tests bleiben ohne Indizierung verfügbar.
 
 ### PowerShell (empfohlen, mit Prüfsummenprüfung)
 
-Öffne Windows PowerShell in einem beschreibbaren Downloadordner und füge den
+Dieser Block lädt den veröffentlichten **Local**-Installer und startet ihn nach der Prüfung.
+
+Öffne Windows PowerShell im gewünschten beschreibbaren Installationsordner und füge den
 gesamten Block ein. Er ermittelt einmal das aktuelle veröffentlichte Release,
 lädt beide Dateien derselben Version herunter, überschreibt gleichnamige Dateien
-im aktuellen Ordner, prüft SHA-256 und startet die Provisionierung. Passe bei Bedarf
-`InstallRoot` an.
+im aktuellen Ordner, prüft SHA-256 und provisioniert in genau diesen Ordner.
+Öffne vor dem Aufruf das gewünschte dauerhafte Installationsverzeichnis.
 
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $installRoot = "$env:LOCALAPPDATA\LoKiEnte"
     $release = Invoke-RestMethod 'https://api.github.com/repos/mauricehuschke/LoKiEnte/releases/latest'
     $base = "https://github.com/mauricehuschke/LoKiEnte/releases/download/$($release.tag_name)"
     Invoke-WebRequest "$base/Provision-LoKiEnte.ps1" -OutFile .\Provision-LoKiEnte.ps1 -UseBasicParsing
@@ -191,20 +182,20 @@ im aktuellen Ordner, prüft SHA-256 und startet die Provisionierung. Passe bei B
     if ($expected -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash -ne $expected) {
         throw 'Installer checksum verification failed. Do not run this download.'
     }
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot $installRoot
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 }
 ```
 
 ### Eingabeaufforderung (CMD, mit Windows curl)
 
 ```bat
-curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%LOCALAPPDATA%\LoKiEnte"
+curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%CD%"
 ```
 
 ### GNU wget (falls installiert, in CMD ausführen)
 
 ```bat
-wget.exe -O Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%LOCALAPPDATA%\LoKiEnte"
+wget.exe -O Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%CD%"
 ```
 
 Verwende für GNU wget `wget.exe`: `wget` ist in Windows PowerShell 5.1 ein Alias
@@ -221,6 +212,8 @@ ein Projekt. `PROVISIONED_WITH_WARNINGS` bedeutet, dass einzelne
 Funktionen noch geprüft werden müssen.
 
 ## Im Alltag starten
+
+Die Projektwahl öffnet sich mit Local oder HybridClient. Starte für Hybridbetrieb zuerst den Host auf dem GPU-PC.
 
 Öffne die erzeugte Desktopverknüpfung. Im Desktop-Projektdialog wählst du ein bekanntes
 Projekt oder einen weiteren vorhandenen Ordner aus. LoKiEnte bereitet den lokalen
@@ -523,26 +516,21 @@ pwsh -NoProfile -File D:\LoKi\app\Test-Toolchain.ps1 -InstallRoot D:\LoKi
 
 ## Update: Installer ersetzen und erneut provisionieren
 
+Verwende für Updates den Installer der bereits eingerichteten Rolle. Für HybridRemote und HybridClient gilt der [Updateablauf mit Hostmanifest](hybrid-modes.de.md#updates-und-manifest). Die folgenden Downloadbeispiele gelten für **Local**.
+
 Beende laufende LoKiEnte-Aufträge und schließe dessen VS-Code-Fenster. Führe den
-PowerShell-Block oben erneut im Ordner des heruntergeladenen Installers aus: Er
+PowerShell-Block oben erneut im genauen bisherigen Installationsordner aus: Er
 lädt das aktuelle Release und **überschreibt `Provision-LoKiEnte.ps1` samt Prüfsumme**.
-Setze `$installRoot` vorher auf den **genauen bisherigen Installationsordner**.
-Ersetze beispielsweise die entsprechende Zuweisung im Block durch:
-
-```powershell
-$installRoot = 'D:\LoKi'
-```
-
-Bei der Standardinstallation bleibt `$env:LOCALAPPDATA\LoKiEnte` erhalten.
-Downloadordner und Installationsordner dürfen unterschiedlich sein. Der Download
-allein aktualisiert keine Installation; erst die erneute Provisionierung tut das.
+Das ausdrückliche `-InstallRoot (Get-Location).Path` hält das Update im aktuellen
+Ordner. Der Download allein aktualisiert keine Installation; erst die erneute
+Provisionierung tut das.
 
 Dieser CMD-Befehl ersetzt beispielsweise den heruntergeladenen Installer und
-aktualisiert die vorhandene Installation unter `D:\LoKi` (für eine Prüfsummenprüfung
+aktualisiert die vorhandene Installation im aktuellen Ordner (für eine Prüfsummenprüfung
 den PowerShell-Block verwenden):
 
 ```bat
-curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi"
+curl.exe --fail --location --output Provision-LoKiEnte.ps1 "https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1" && powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "%CD%"
 ```
 
 Eine Deinstallation oder `-UpdateManaged` ist nicht erforderlich. Die Provisionierung
@@ -559,10 +547,10 @@ Commit auf `main` allein ist noch kein Installer-Update.
 
 ### Updates für Entwicklungswerkzeuge wählen
 
-Gib `-UpdatePolicy` einmal beim normalen Provisionieren an. Für eine vorhandene Installation unter `D:\LoKi` lautet der Befehl im Ordner des Installers:
+Gib `-UpdatePolicy` einmal beim normalen Provisionieren an. Führe den Befehl im bestehenden Installationsordner aus:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi" -UpdatePolicy lts
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -UpdatePolicy lts
 ```
 
 | Richtlinie | Ziel bei Installation und erneuter Provisionierung |
@@ -592,7 +580,9 @@ Setup-Parameter.
 
 | Parameter | Standard / zulässige Werte | Wirkung |
 |---|---|---|
-| `-InstallRoot` | Ordner der gestarteten PS1; nicht leer | LoKiEnte-Installationsordner. Beim Update denselben Ordner verwenden. Basisprogramme und LM-Studio-Modelle behalten ihre eigenen Speicherorte. |
+| `-InstallRoot` | Aktuelles PowerShell-Arbeitsverzeichnis; nicht leer | LoKiEnte-Installationsordner. Beim Update denselben Ordner verwenden. Basisprogramme und LM-Studio-Modelle behalten ihre eigenen Speicherorte. |
+| `-RemoteManifestPath` | Optional; HybridClient Configure | Ausdrücklicher Hostmanifestpfad; sonst `hybrid-host.json` neben dem Client-Installer, danach gespeicherter Pfad. Relative Pfade gelten ab dem aktuellen Verzeichnis. |
+| `-RemoteDeviceIdentifier` | Optional; HybridClient | Bei Ersteinrichtung aus dem Manifest gelesen; gegen gespeicherte Bindung geprüft. Neue Kennung für einen bewussten Hostwechsel ausdrücklich angeben. |
 | `-AuditOnly` | Schalter | Prüft Hardware, Werkzeuge, lokale Zustände und Online-Metadaten ohne Installation oder Modelldownload. Werkzeuge können eigene Logs/Caches schreiben oder Dienste initialisieren. Kein Provisionierungslauf. |
 | `-ModelMode` | `Dual`; `Single` oder `Dual` | Dual: Rollenmodellpool mit Router und optionaler lokaler Indexierung. Modelle werden kontrolliert nacheinander verwendet; der Name bedeutet nicht zwei gleichzeitig geladene Codingmodelle. Single: ein Codingmodell, derzeit ohne eingerichtete semantische Indexierung. |
 | `-IndexingMode` | `Off`; `Off`, `OnDemand`, `Automatic` | Startart der Indizierung. Ohne Angabe erscheint im Dual-Modus ein Menü mit Vorgabe Off, auch bei Updates. Single unterstützt nur Off. |
@@ -628,7 +618,7 @@ Für mehrere Projektpfade das Skript direkt aus einer PowerShell aufrufen,
 damit das Array erhalten bleibt:
 
 ```powershell
-& .\Provision-LoKiEnte.ps1 -InstallRoot 'D:\LoKi' -ProjectPath @('D:\Projekte\AppA', 'D:\Projekte\AppB')
+& .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ProjectPath @('D:\Projekte\AppA', 'D:\Projekte\AppB')
 ```
 
 Ist die Ausführungsrichtlinie dafür eingeschränkt, zuvor eine neue PowerShell

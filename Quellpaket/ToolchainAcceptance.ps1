@@ -206,9 +206,14 @@ function Invoke-ShadowToolchainAcceptance {
         $poolPath=Join-Path $InstallRoot 'runtime/model-pool.json'
         if(Test-Path -LiteralPath $poolPath -PathType Leaf){
             $pool=Get-Content -LiteralPath $poolPath -Raw|ConvertFrom-Json
+            if((Get-LrProperty $pool 'OperatingMode') -ceq 'HybridClient'){$null=Connect-ShadowHybridClient -InstallRoot $InstallRoot -Pool $pool}
             # Reuse the launcher's guarded lifecycle. Keep-mode provisioning may
             # otherwise leave an older router running without current evidence events.
             $null=Start-ShadowModelRouter -InstallRoot $InstallRoot -Pool $pool -NodePath $chain.nodeExecutable -PowerShellPath $chain.powerShellExecutable
+            if((Get-LrProperty $pool 'OperatingMode') -ceq 'HybridClient' -and (Get-ShadowIndexingMode -Toolchain $chain) -ceq 'Automatic'){
+                $embedding=Initialize-ShadowEmbeddingModel -InstallRoot $InstallRoot -Pool $pool -Definition (Get-ShadowEmbeddingDefinition)
+                if($embedding.Status -cne 'Ready'){throw 'Client automatic CPU indexing is not ready for live acceptance.'}
+            }
         }
         $bundled=Get-ShadowBundledKilo -CodePath $chain.codeExecutable -InstallRoot $InstallRoot
         $expected=Get-Content -LiteralPath (Join-Path $InstallRoot 'app/vscode-startup/package.json') -Raw|ConvertFrom-Json

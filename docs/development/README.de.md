@@ -10,6 +10,17 @@ Fork von LoKiEnte anpassen. Für Installation und Nutzung dient die Haupt-README
 - `Quellpaket/`: bearbeitbare Provisionierungsskripte, Agentenabläufe, Vorlagen und Tests.
 - `Provision-LoKiEnte.ps1`: erzeugter eigenständiger Installer mit eingebetteter ZIP und SHA-256.
 - `Build-LoKiEnte.py`: bettet das Quellpaket in den Installer ein.
+- Derselbe Build erzeugt `Provision-LoKiEnte-HybridRemote.ps1` und
+  `Provision-LoKiEnte-HybridClient.ps1` mit jeweils eigener SHA-256-Datei.
+  Die Rolle ist je Installer festgelegt; alle drei enthalten dieselben Quellen.
+  `OperatingMode.ps1` wird auch vor Bootstrapänderungen eingebettet, damit bereits
+  Werkzeugupdates die rechnerweite Startsperre beachten. Siehe
+  [Hybridanleitung](../usage/hybrid-modes.de.md). Die Hybridvarianten erst nach
+  erfolgreicher Zielabnahme auf beiden PCs veröffentlichen.
+- `HybridManifest.ps1` wird von Laufzeit und eingebettetem Bootstrap gemeinsam
+  genutzt, einschließlich Windows PowerShell 5.1. Client Configure verwendet einen
+  ausdrücklichen Manifestpfad, sonst `hybrid-host.json` neben dem Installer, danach
+  einen gespeicherten Pfad. Hostidentität und Modellprofile werden vor Werkzeugänderungen geprüft.
 - `scripts/Build-Logo.ps1` und `assets/`: Logo-Original und abgeleitete Bilder.
 - `README.md` / `README.de.md`: Installation und tägliche Nutzung.
 - `Quellpaket/README.md`: detailliertes Provisionierungsverhalten; wird mit dem Paket installiert.
@@ -97,32 +108,9 @@ die Prüfsumme nach dem Build und vor dem Hochladen des Assets.
 2. Merge über einen Pull Request und tagge den genauen geprüften Commit. Die
    GitHub-Release-Version bezeichnet den veröffentlichten Stand; die interne
    datumsbasierte Version bezeichnet den eingebetteten Paket-Build.
-3. Erstelle einen GitHub-Release-Entwurf. Füge vor Veröffentlichung den Installer
-   unter dem dauerhaften Dateinamen `Provision-LoKiEnte.ps1` und seine Prüfsumme hinzu:
-
-   ```powershell
-   $digest = (Get-FileHash .\Provision-LoKiEnte.ps1 -Algorithm SHA256).Hash.ToLowerInvariant()
-   "$digest  Provision-LoKiEnte.ps1" | Set-Content .\Provision-LoKiEnte.ps1.sha256 -Encoding ascii
-   ```
-
-4. Jede Release-Beschreibung enthält ein Changelog und diese dauerhaften Links,
-   auch wenn GitHub darunter bereits die Artefakte auflistet. Die Buttons zum
-   aktuellen Windows-Download und zur Provisionierungsanleitung stehen im
-   Installationsabschnitt beider Anwender-READMEs, nach Projektvorstellung und
-   Sicherheitsübersicht. Die bisherigen Schnellinstallationsanker bleiben
-   erhalten. Ausführliche Varianten, Parameter und Fehlerhilfen gehören in
-   [die Nutzungsreferenz](../usage/README.de.md).
-
-   - [Immer den aktuellen Windows-Installer herunterladen](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1)
-   - [SHA-256 des aktuellen Installers](https://github.com/mauricehuschke/LoKiEnte/releases/latest/download/Provision-LoKiEnte.ps1.sha256)
-   - [Installieren oder aktualisieren](https://github.com/mauricehuschke/LoKiEnte/blob/main/README.de.md#schnellinstallation-aktuelles-release)
-
-   Beschreibe Update-Schritte und geänderte Standardwerte, dokumentiere die
-   durchgeführten Prüfungen und unterscheide synthetische Regressionen von der
-   Abnahme auf dem Zielsystem.
-5. Prüfe beide hochgeladenen Dateien, veröffentliche und teste Latest-Download
-   sowie Prüfsumme ohne Anmeldung. Unveränderliche Releases sperren Tag und Dateien
-   nach Veröffentlichung; Änderungen daran benötigen eine neue Version.
+3. Hänge nach erfolgreicher Zielabnahme alle drei gebauten Installer an den Release-Entwurf, jeweils zusammen mit der vom Build erzeugten `.sha256`-Datei. Verwende die Dateinamen `Provision-LoKiEnte.ps1`, `Provision-LoKiEnte-HybridRemote.ps1` und `Provision-LoKiEnte-HybridClient.ps1`.
+4. Dokumentiere Änderungen, Update-Schritte und Testergebnisse in den Release-Notizen. Verlinke dort die drei Installer, ihre Prüfsummen und die [Installationswege](https://github.com/mauricehuschke/LoKiEnte/blob/main/README.de.md#drei-betriebsmodi-provisionierungsbefehle). Die drei Downloadbuttons stehen direkt unter der Hauptüberschrift beider Projekt-READMEs.
+5. Vergleiche vor der Veröffentlichung die Hashes aller drei hochgeladenen Installer mit den zugehörigen Prüfsummen. Prüfe nach der Veröffentlichung alle sechs Downloads über `releases/latest/download/` ohne Anmeldung. Unveränderliche Releases erfordern für spätere Änderungen eine neue Version.
 
 Versionsbezogene Einzelheiten gehören in Release-Notizen und Paketmetadaten.
 Die Haupt-README verweist auf `releases/latest`; Anwender sollen keine Versionsnummer
@@ -151,9 +139,10 @@ Verknüpfungen derselben Installation; `-NoShortcut` überspringt diesen Schritt
 Historische Kennungen (`loki_*`, `LOKI_*`, `shadow-*`), `LOKI-STATUS.md` und
 Installationsmarker erhalten die Kompatibilität. Benenne sie nicht ohne getestete
 Migration um. Bestehende Installationsordner werden nicht umbenannt. Die optionalen
-Helfer `Provision-Run.ps1` und `Project-Run.ps1` behalten das bisherige Standardziel
-`D:\LoKi`; für andere Ziele ist `-InstallRoot` anzugeben. Release-Anwender benötigen
-diese Helfer nicht.
+Provisionierungshelfer `Provision-Run.ps1` verwendet wie alle drei eigenständigen
+Installer das aktuelle Arbeitsverzeichnis. Der Starthelfer `Project-Run.ps1` behält
+das bisherige Standardziel `D:\LoKi`; zum Start einer anderen Installation ist
+`-InstallRoot` anzugeben. Release-Anwender benötigen diese Helfer nicht.
 
 Der Standardname der optionalen Token-Umgebungsvariable lautet `LOKIENTE_LM_API_KEY`;
 er ist kein Zugangswert. Updates erhalten den gespeicherten Variablennamen, sofern

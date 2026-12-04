@@ -6,9 +6,46 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.12.02.3 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.12.04.1 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+
+**Direkt zu** [Betriebsarten](#betriebsarten) · [Einrichtung und Audit](#1-start-in-wenigen-schritten) · [Abnahme](#installierte-toolkette-prüfen) · [Updates und Fehlersuche](#10-wiederholung-updates-und-typische-stopps) · [Dateiaufbau](#11-dateiaufbau-und-sicherung)
 
 ## Erstinstallation und erneute Provisionierung
+
+### Betriebsarten
+
+Der Build erzeugt getrennte Installer für Local, HybridRemote und HybridClient.
+Verwende getrennte Installationsverzeichnisse; pro PC darf nur eine Installation
+laufen. Start, Provisionierung, Modellcontroller und Abnahme koordinieren sich
+installationsübergreifend. Schließe verwaltete Editorfenster und führe vor dem
+Moduswechsel `app/Stop-LoKiEnte.ps1` aus. HybridRemote stellt geprüfte lokale Modelle
+über LM Link bereit. HybridClient bindet ein Hostmanifest und prüft alle Remotemodelle
+ohne lokale GPU-Pflicht oder lokalen Fallback. Optionale OnDemand-/Automatic-
+Indexierung verwendet geprüfte CPU-Embeddings mit RAM-Prüfung auf dem Client.
+Einrichtung und Grenzen beschreibt `docs/usage/hybrid-modes.de.md` im Repository;
+die englische Fassung liegt daneben.
+
+#### Installationsweg 1: Local
+
+`Provision-LoKiEnte.ps1` richtet Entwicklung und Inferenz auf einem PC ein.
+
+#### Installationsweg 2: HybridRemote — zuerst
+
+Mit `Provision-LoKiEnte-HybridRemote.ps1` provisionieren, Abnahme abschließen,
+Testfenster schließen und Host starten. Er exportiert `hybrid-host.json`. Lass ihn laufen.
+
+#### Installationsweg 3: HybridClient — nach dem Host
+
+Die exportierte `hybrid-host.json` neben `Provision-LoKiEnte-HybridClient.ps1` legen
+und Client Configure starten. Alternativ `-RemoteManifestPath` mit absolutem oder
+zum aktuellen Verzeichnis relativem Pfad angeben. Die Gerätekennung wird automatisch
+gelesen; eine gespeicherte Bindung bleibt geprüft. Ausdrücklicher Pfad hat Vorrang
+vor danebenliegender Datei, diese vor gespeichertem Pfad. Client-Installer und
+Prüfsumme ersetzen, ohne das danebenliegende Manifest zu entfernen. Keep braucht
+kein neues Manifest; nach Hostmodelländerungen vor Client Configure neu exportieren
+und übertragen. Alle Provisionierungsbefehle verwenden `-InstallRoot (Get-Location).Path`.
+
+
 
 Der lokale Modellrouter läuft als unsichtbarer Node-Prozess. Gelöschte
 Installationsdateien beenden einen bereits laufenden Prozess nicht. Configure
@@ -81,7 +118,7 @@ fehlgeschlagene Prüfungen werden niemals als bestanden ausgegeben.
 ### Automatische Empfehlungen und erste Bestätigung
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 - `-UseRecommendedModelsBasedOnGPU` wählt für alle angeforderten Rollen aktuelle
@@ -296,13 +333,13 @@ Ergänze deine üblichen Modelloptionen um eine dieser Startarten:
 
 ```powershell
 # Standard: Speicher für Coding und Review freihalten
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
 
 # Indizierung vorbereiten, bei jedem Desktopstart nachfragen
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
 
 # Indizierung für in Kilo freigegebene Projekte automatisch starten
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
 ```
 
 Nach einem Moduswechsel alle LoKiEnte-VS-Code-Fenster vollständig schließen und
@@ -423,30 +460,23 @@ Diff, fachliche Abnahme, Commit und Push bleiben bei dir.
 
 ### Installer aus dem Quellpaket bauen
 
-Auf dem Entwicklungsrechner die Version oben anpassen und
-`python .\Build-LoKiEnte.py 2026.11.23.3` ausführen. Das Skript baut
-die eingebettete Nutzlast und aktualisiert die Prüfsumme. Der Windows-PC benötigt
-für die Provisionierung weiterhin nur die erzeugte PS1. Die separate alte ZIP
-ist für diesen Ablauf entbehrlich. Der Provisionierungsbericht enthält
-Paketversion und Prüfsumme des tatsächlich verwendeten Installers.
+Im Repository steht der Build-Befehl in `docs/development/README.de.md` unter „Installer bauen“. Er liest die Version dieses Pakets aus der README. Der Build erzeugt alle drei Installer mit jeweils eigener Prüfsumme.
 
 **Wichtig für die Einordnung:** Das Paket ist entwickelt und mit ausführbaren Parser-, Verhaltens- und Fehlertests geprüft. Es wurde hier nicht auf einem echten Windows-PC mit GPU installiert. Der Installationslauf prüft die tatsächliche Hardware, die wirksame CLI-Konfiguration und, soweit das Laden gelingt, echte Chat-/Tool-Antworten. Nicht geprüfte Modelle werden ausdrücklich gekennzeichnet und ergeben `PROVISIONED_WITH_WARNINGS`, nicht den Nachweis vollständiger Modellbereitschaft.
 
 ## 1. Start in wenigen Schritten
 
-Lade die aktualisierte `Provision-LoKiEnte.ps1` auf den Windows-PC. Die einzelne Datei enthält das vollständige Paket einschließlich dieser Anleitung und der Regressionstests für die Reparaturen. Ein separates ZIP einer älteren Version wird durch diese Aktualisierung nicht verändert und darf nicht als identische Ausgabe dieser Version angesehen werden.
-
-Öffne **Windows PowerShell 64 Bit** im Downloadordner. Verwende zunächst dein normales Windows-Benutzerkonto. Ein Installationsprogramm kann bei Bedarf einen Windows-UAC-Dialog anzeigen.
+Wähle das Skript für deine [Betriebsart](#betriebsarten) und prüfe seine SHA-256-Datei aus demselben Build. Öffne Windows PowerShell (64 Bit) im gewünschten Installationsordner mit deinem normalen Windows-Konto. Die Befehle in diesem Abschnitt zeigen die Einrichtung für **Local**.
 
 ### Erweitertes Audit ohne Provisionierung
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -AuditOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -AuditOnly
 ```
 
 Dieser Modus benötigt kein installiertes PowerShell 7. Er prüft die Integrität des eingebetteten Pakets und führt das Audit direkt im Speicher unter Windows PowerShell 5.1 oder neuer aus. Er installiert nichts, schreibt keine Paketdateien und fordert weder Modellladen/-entladen noch einen API-Serverstart oder eine Inferenz an.
 
-Ohne `-InstallRoot` prüft das Audit den Ordner der PS1-Datei. Es fragt weder nach
+Ohne `-InstallRoot` prüft das Audit das aktuelle PowerShell-Arbeitsverzeichnis. Es fragt weder nach
 einer Verzeichnisauswahl noch nach `y`. Eine vorhandene ältere Einrichtung unter
 `%LOCALAPPDATA%\ShadowLocalAI` wird als Hinweis gemeldet, aber nicht automatisch
 stattdessen geprüft. Für diese Einrichtung ausdrücklich
@@ -494,7 +524,7 @@ Die Ausgabe ist JSON, Schema 2, mit `checks`, `summary`, `status` und `exitCode`
 Optional den Bericht selbst speichern:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -AuditOnly > .\ShadowLocalAI-Audit.json
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -AuditOnly > .\ShadowLocalAI-Audit.json
 $LASTEXITCODE
 ```
 
@@ -503,16 +533,17 @@ Die Dateiumleitung schreibt den Bericht ausdrücklich auf deinen Wunsch, nicht d
 ### Installation
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 ```
 
 `ExecutionPolicy Bypass` gilt nur für den gestarteten Prozess. Das Paket ändert keine globale Ausführungsrichtlinie und umgeht keine durch Gruppenrichtlinien erzwungene Vorgabe.
 
 ### Zielverzeichnis und Bestätigung
 
-Standard ist **der Ordner, in dem die PS1-Datei liegt**, nicht das Arbeitsverzeichnis
-des Terminals. Mit `-InstallRoot "D:\LocalAI"` lässt sich ein anderes Ziel wählen.
-Liegt unter `%LOCALAPPDATA%\ShadowLocalAI` bereits ein Verzeichnis, bietet der Lauf:
+Standard aller drei Installer ist **das aktuelle PowerShell-Arbeitsverzeichnis**,
+auch wenn die PS1 woanders liegt. Die Befehle wählen es ausdrücklich mit
+`-InstallRoot (Get-Location).Path`. Öffne vorher den gewünschten Installationsordner.
+Findet der Local-Installer unter `%LOCALAPPDATA%\ShadowLocalAI` eine frühere Installation an einem anderen Ort, bietet er diese Optionen an:
 
 1. das gewählte Ziel verwenden (vorhandene Einrichtung weiterverwenden oder neu einrichten);
 2. das bisherige Verzeichnis weiterverwenden;
@@ -527,10 +558,7 @@ zusammen und entscheidet nicht, welche von zwei unterschiedlichen Dateien gilt.
 Bei mehreren Einrichtungen vor Option 1 selbst prüfen, ob der gewählte Stand
 der gewünschte ist. Ein Kopieren in ein belegtes Ziel bleibt ausgeschlossen.
 
-Anschließend werden Stammverzeichnis, gegebenenfalls Kopierquelle und
-Installationsumfang angezeigt. **Erst die genaue Eingabe `y` erlaubt Änderungen.**
-Jede andere Antwort bricht ab; ein nichtinteraktiver Lauf kann die Bestätigung
-nicht umgehen.
+Kontrolliere den angezeigten Zielordner und bestätige interaktiv mit `y`. `-SilentMode` bestätigt diesen Schritt für den aktuellen Lauf. Eine angebotene Migration erfordert weiterhin die Auswahl des Zielordners.
 
 Verwaltete Dateien, private Kilo-Werkzeuge, VS-Code-Profil und Erweiterungen liegen
 unter dem Stammverzeichnis. Fehlende Basisprogramme dürfen ihre normalen
@@ -563,7 +591,7 @@ Der Desktop-Shortcut wird dabei neu erstellt, sofern nicht `-NoShortcut` gesetzt
 Optional kannst du gleich ein vorhandenes Repository registrieren:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ProjectPath "C:\Dev\MeinProjekt"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ProjectPath "C:\Dev\MeinProjekt"
 ```
 
 ### Modellauswahl und Downloads
@@ -624,7 +652,7 @@ Wenn ein Modell mit vollständiger GPU-Auslagerung nicht passt, kann für den
 Modellpool ausdrücklich `-AllowPartialGpuOffload` aktiviert werden:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload
 ```
 
 Dann prüft das Setup pro Modell GPU-Offload `max`, `0.8` und `0.6`, jeweils
@@ -645,7 +673,7 @@ Schalter wird nur `max` verwendet.
 Der Schalter ist nur für `-ModelMode Dual` gültig.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel
 ```
 
 `Dual` bezeichnet die Basis aus Coding- und Review-Modell. Der zusätzliche Schalter
@@ -655,7 +683,7 @@ keinen gemessenen Geschwindigkeitsvorteil.
 Für den bisherigen Einmodellbetrieb:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
 ```
 
 ### VS Code mit deinem Projekt starten
@@ -707,7 +735,7 @@ Einmal registrierte Projekte bleiben im Arbeitsbereichsindex erhalten.
 | Rollen und Workflows | Feste lokale Modellzuordnung pro Rolle; Hauptagent, Spezialisten, Gegenprüfung und Komprimierung bleiben lokal. Rechte und Schleifengrenzen sind vorkonfiguriert. |
 | Projektanbindung | Externe `.code-workspace`-Datei, Auftragsdatei und Prüfdefinitionen. Die Einrichtung schreibt nicht in dein Repository. |
 
-Standardverzeichnis: Ordner der `Provision-LoKiEnte.ps1`; alternativ das beim Start gewählte Stammverzeichnis oder `-InstallRoot`.
+Standardverzeichnis aller drei Installer: aktuelles PowerShell-Arbeitsverzeichnis; ein anderes Ziel kann ausdrücklich mit `-InstallRoot` gewählt werden.
 
 Die Bereitstellung deckt die geprüften Kilo-Grundwerkzeuge ab, nicht pauschal
 alle Build-Abhängigkeiten oder Sprachserver beliebiger Projekte. Installiere
@@ -811,14 +839,14 @@ bereits geöffneten Fenster bis dahin bestehen bleiben.
 Der vorherige Einmodellweg bleibt verfügbar, etwa:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single -PreferredModel GptOss20B
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single -PreferredModel GptOss20B
 ```
 
 Ein vorhandenes eigenes Einzelmodell lässt sich weiterhin über den exakten
 `path` aus `lms ls --json` wählen:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Single -ModelKey "EXAKTER-PFAD-AUS-LMS-LS" -SkipModelDownload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single -ModelKey "EXAKTER-PFAD-AUS-LMS-LS" -SkipModelDownload
 ```
 
 ### Qualität und Wechselkosten
@@ -984,7 +1012,7 @@ setzt bestätigtes Prozessende oder einen Systemneustart voraus.
 
 Modellserver und Router sind an Loopback gebunden. Ein vorhandener öffentlich gebundener Server wird nicht still umgestellt; die Einrichtung stoppt mit einem Hinweis. Haupt-, Hilfs-, Unteragenten-, Memory- und Komprimierungsmodelle sind auf den lokalen Provider und den ausgewählten Modellkatalog festgelegt. Noch ungeprüfte Modelle sind ausdrücklich gekennzeichnet. Vor CLI-Arbeit wird die wirksame Konfiguration geprüft, einschließlich möglicher verwalteter Vorgaben. Abweichungen führen zu einem Fehler.
 
-Kilo-Telemetrie wird für die gestarteten Prozesse abgeschaltet; VS-Code-Telemetrie im eigenen Profil ebenfalls. Mit OnDemand oder Automatic im Dual-Modus wird der oben beschriebene lokale Embedding-Dienst vorbereitet; die Projektindexierung muss in Kilo gezielt freigegeben werden. Im Single-Modus bleibt die Indexierung deaktiviert. Dateisuche und gezielte Lesezugriffe bleiben verfügbar. Die Einrichtung selbst benötigt Internet für Software und Modell-Dateien. „Lokal“ bedeutet Modellinferenz auf dem Windows-Rechner, auf dem du LoKiEnte installierst. Bei einer gehosteten Windows-VM liegt dieser Rechner auf der Infrastruktur deines Hosting-Anbieters. Das Paket ist kein Netzwerk-Isolationssystem und enthält keine pauschale Garantie, dass jedes Drittprogramm nie eine Update- oder Metadatenabfrage macht.
+Kilo-Telemetrie wird für die gestarteten Prozesse abgeschaltet; VS-Code-Telemetrie im eigenen Profil ebenfalls. Mit OnDemand oder Automatic im Dual-Modus wird der oben beschriebene lokale Embedding-Dienst vorbereitet; die Projektindexierung muss in Kilo gezielt freigegeben werden. Im Single-Modus bleibt die Indexierung deaktiviert. Dateisuche und gezielte Lesezugriffe bleiben verfügbar. Die Einrichtung selbst benötigt Internet für Software und Modell-Dateien. Local verarbeitet Modellanfragen auf demselben PC wie der Editor. HybridClient überträgt die Modellanfragen samt enthaltenem Projektkontext über LM Link an den gekoppelten HybridRemote-Host. Bei einer gehosteten VM läuft die Inferenz auf der Infrastruktur des Hosting-Anbieters. Das Paket ist kein Netzwerk-Isolationssystem und enthält keine pauschale Garantie, dass jedes Drittprogramm nie eine Update- oder Metadatenabfrage macht.
 
 Wenn dein bestehender LM-Studio-Server Authentifizierung verlangt, stelle das Token im Prozess bereit, bevor du Setup bzw. Launcher startest:
 
@@ -1028,7 +1056,7 @@ werden im Bericht genannt.
 Gib `-UpdatePolicy` einmal beim normalen Provisionieren an. Für eine vorhandene Installation unter `D:\LoKi` lautet der Befehl im Ordner des Installers:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi" -UpdatePolicy lts
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -UpdatePolicy lts
 ```
 
 | Richtlinie | Ziel bei Installation und erneuter Provisionierung |

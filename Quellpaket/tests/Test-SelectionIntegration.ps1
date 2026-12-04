@@ -10,7 +10,13 @@ if($errors.Count){throw 'Setup parser errors'}
 $main=@($ast.EndBlock.Statements|Where-Object {$_ -is [Management.Automation.Language.TryStatementAst]})[0]
 $statements=@($main.Body.Statements)
 $start=-1
-for($i=0;$i -lt $statements.Count;$i++){if($statements[$i].Extent.Text -match '^if \(\$ModelAction -eq ''Keep''\)'){$start=$i;break}}
+for($i=0;$i -lt $statements.Count;$i++){
+    $statement=$statements[$i]
+    if($statement -is [Management.Automation.Language.IfStatementAst] -and
+       @($statement.Clauses | Where-Object {$_.Item1.Extent.Text -eq '$ModelAction -eq ''Keep'''}).Count){
+        $start=$i;break
+    }
+}
 if($start -lt 0){throw 'Setup selection entry missing'}
 $body=@($statements[$start..($statements.Count-1)]|ForEach-Object {$_.Extent.Text}) -join "`n"
 $root=Join-Path ([IO.Path]::GetTempPath()) ('shadow-selection-integration-'+[guid]::NewGuid().ToString('N'))
@@ -26,6 +32,7 @@ param($InstallRoot,$Scenario,$IndexingMode='Automatic')
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $ModelAction='Configure'
+$OperatingMode='Local';$RemoteManifestPath='';$RemoteDeviceIdentifier=''
 $report=[ordered]@{schema=1;status='IN_PROGRESS';steps=@();warnings=@()}
 $ModelMode='Dual';$PreferredModel='Auto';$ModelKey='';$IncludeFastModel=$true;$AllowPartialGpuOffload=$true;$AllowUnfitAttempt=$false
 $SkipModelDownload=$false;$ContextLength=32768;$Port=1234;$RouterPort=1235;$ApiTokenEnvironmentVariable='';$studio='fixture'
@@ -46,6 +53,7 @@ if($Scenario -like 'keep-*'){
     $ModelAction='Keep'
     $ModelMode=if ($Scenario -eq 'keep-single') {'Single'} else {'Dual'}
 }
+function Assert-ShadowLinkDisabled {param($LmsPath,$LogDirectory) return @{status='Disabled'}}
 function Resolve-ShadowSetupLms {param($StudioPath) if ($ModelAction -eq 'Keep'){throw 'Keep contacted LM Studio'}; return 'fixture'}
 function Stop-ShadowModelRouter {param($InstallRoot,$Pool,$RouterPort,$ApiTokenEnvironmentVariable,$NodePath,$PowerShellPath,[switch]$PassThru) return @{status='STOPPED'}}
 function Reset-ShadowSetupLoadedModels {param($InstallRoot,$LmsPath,$Port,$ApiTokenEnvironmentVariable) if($ModelAction -ne 'Configure'){throw 'Keep must not reset models'};[IO.File]::AppendAllText((Join-Path $InstallRoot 'reset-seen'),"reset`n");return @{status='PASS';port=1234}}

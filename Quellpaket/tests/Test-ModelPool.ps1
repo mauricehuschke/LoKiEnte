@@ -71,6 +71,7 @@ function Invoke-LrNative {
 function Invoke-LrJson {
     param($LmsPath,[string[]]$Arguments,$LogDirectory)
     switch($Arguments[0]){
+        'link'{return [pscustomobject]@{status='offline';issues=@('deviceDisabled');peers=@()}}
         'server'{return [pscustomobject]@{running=$script:server;port=1234}}
         'ls'{return @($script:fixtures|Where-Object {$script:downloaded.Contains($_.path)})}
         'ps'{return $script:loaded}

@@ -31,7 +31,7 @@ function Get-ShadowEmbeddingConfigurationArguments {
 
 function Stop-ShadowEmbeddingModel {
     param([Parameter(Mandatory)][string]$InstallRoot,[Parameter(Mandatory)]$Pool)
-    Assert-SmpPool -Pool $Pool -RequireReady
+    Assert-SmpPool -Pool $Pool
     $lock=Enter-SmpLock -InstallRoot $InstallRoot
     try {
         $owner=Get-SmpOwner -InstallRoot $InstallRoot

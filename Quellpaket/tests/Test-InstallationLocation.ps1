@@ -195,6 +195,14 @@ try{
     $wrapperSource=Join-Path $root 'wrapper copy source'
     Write-Fixture (Join-Path $wrapperSource 'shadow-local-ai-install.json') '{"schema":1,"product":"ShadowLocalAI"}'
     Write-Fixture (Join-Path $wrapperSource 'app\fixture.ps1') '# wrapper copy fixture'
+    $wrapperRunner=Join-Path $root 'Run-FromDirectory.ps1'
+    Write-Fixture $wrapperRunner @'
+param($WorkingPath,$FixturePath,[switch]$AuditOnly,[string]$ExplicitRoot)
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath $WorkingPath
+if($AuditOnly){& $FixturePath -AuditOnly}elseif($ExplicitRoot){& $FixturePath -InstallRoot $ExplicitRoot}else{& $FixturePath}
+exit $LASTEXITCODE
+'@
     foreach($mode in @('decline','confirm','audit','noninteractive','copy-failure','copy-success')){
         $directory=Join-Path $root $mode
         $fixture=Join-Path $directory 'Provision-LoKiEnte.ps1'
@@ -216,8 +224,9 @@ function Read-BootstrapInventory {[pscustomobject]@{exitCode=0;installRoot=$Inst
         Write-Fixture $fixture ($original.Insert($mainAssignment.Extent.StartOffset,$stubs+"`n"))
         $start=New-Object Diagnostics.ProcessStartInfo
         $start.FileName=$engine;$start.WorkingDirectory=$root;$start.UseShellExecute=$false
-        $args=@('-NoProfile','-NonInteractive','-File',$fixture)
+        $args=@('-NoProfile','-NonInteractive','-File',$wrapperRunner,'-WorkingPath',$root,'-FixturePath',$fixture)
         if($mode -eq 'audit'){$args+='-AuditOnly'}
+        if($mode -notin @('audit','decline')){$args+=@('-ExplicitRoot',$directory)}
         $start.Arguments=(@(foreach($arg in $args){ConvertTo-WindowsArgument $arg}) -join ' ')
         $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
         $process=New-Object Diagnostics.Process
@@ -228,9 +237,9 @@ function Read-BootstrapInventory {[pscustomobject]@{exitCode=0;installRoot=$Inst
             if(-not $process.WaitForExit(30000)){$process.Kill();throw 'Wrapper fixture timed out'}
             $output=$stdout.GetAwaiter().GetResult();$errorOutput=$stderr.GetAwaiter().GetResult()
             if($mode -eq 'audit'){
-                Assert-Location ($process.ExitCode -eq 0 -and ($output|ConvertFrom-Json).installRoot -ceq $directory) 'Audit uses script directory without prompting'
+                Assert-Location ($process.ExitCode -eq 0 -and ($output|ConvertFrom-Json).installRoot -ieq $root) 'Audit uses terminal working directory without prompting'
             }elseif($mode -eq 'decline'){
-                Assert-Location ($process.ExitCode -eq 0 -and $output.Contains($directory) -and -not $errorOutput) ("Default is script directory, not terminal working directory; declining exits cleanly. Exit="+$process.ExitCode+"; stderr="+$errorOutput.Substring(0,[Math]::Min(1000,$errorOutput.Length)))
+                Assert-Location ($process.ExitCode -eq 0 -and $output.IndexOf($root,[StringComparison]::OrdinalIgnoreCase) -ge 0 -and -not $errorOutput) ("Default is terminal working directory regardless of script location; declining exits cleanly. Exit="+$process.ExitCode+"; stderr="+$errorOutput.Substring(0,[Math]::Min(1000,$errorOutput.Length)))
             }elseif($mode -eq 'confirm'){
                 Assert-Location ($process.ExitCode -eq 1 -and $errorOutput -match 'CONFIRMED_BEFORE_MUTATION') 'Literal y reaches setup validation'
             }elseif($mode -eq 'copy-success'){

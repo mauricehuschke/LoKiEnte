@@ -9,7 +9,7 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ROUTER_VERSION = '2026.11.27.3';
+export const ROUTER_VERSION = '2026.11.30.2';
 const BODY_LIMIT = 4 * 1024 * 1024;
 const RESPONSE_LIMIT = 16 * 1024 * 1024;
 const ALLOWED_FIELDS = new Set(['model','messages','stream','stream_options','max_tokens',
@@ -46,6 +46,11 @@ export function validatePool(config) {
   if(config.SchemaVersion!==2||config.Status!=='Ready'||!Array.isArray(config.Profiles)||config.Profiles.length<2)
     throw new Error('A configured multi-model pool is required.');
   const backend=loopbackUrl(config.BackendApiBaseUrl), aliases=new Set(), ids=new Set(), instances=new Set();
+  if(config.OperatingMode!==undefined&&!['Local','HybridRemote','HybridClient'].includes(config.OperatingMode))
+    throw new Error('Unknown operating mode.');
+  if(config.OperatingMode==='HybridClient'&&
+    (typeof config.RemoteDeviceIdentifier!=='string'||!config.RemoteDeviceIdentifier||typeof config.HostInstallationId!=='string'||!/^[a-f0-9]{32}$/.test(config.HostInstallationId)))
+    throw new Error('HybridClient requires an explicit host installation and device binding.');
   for(const p of config.Profiles){
     if(!p || !/^[a-z][a-z0-9-]{0,40}$/.test(p.Alias)||!/^shadow-[a-z0-9-]+$/.test(p.RouteId)||!p.InstanceId || aliases.has(p.Alias)||ids.has(p.RouteId)||instances.has(p.InstanceId))
       throw new Error('Model aliases and owned instance IDs must be unique and explicit.');
@@ -221,6 +226,8 @@ export function createModelRouter({config,configDigest,switchModel,token='',cont
         // Do not abort an in-progress model load when the client disconnects.
         // Wait for its settled result; otherwise a second request could race it.
         const state=await switchModel(profile);
+          if(config.OperatingMode==='HybridClient'&&state.DeviceIdentifier!==config.RemoteDeviceIdentifier)
+            throw new RouterError(503,'device_verification_failed','The loaded model does not belong to the bound LM Link device. No local fallback is allowed.');
         if(state.Status!=='Ready'||state.Alias!==profile.Alias||state.ModelId!==profile.InstanceId||state.ContextLength!==profile.ContextLength||state.Parallel!==1)
           throw new RouterError(503,'switch_verification_failed','The loaded model does not match the verified pool profile.');
         if(profile.VerificationState==='Deferred'&&state.VerificationState!=='Verified')
@@ -231,7 +238,7 @@ export function createModelRouter({config,configDigest,switchModel,token='',cont
         }
         activeAlias=profile.Alias;
         currentRequest={...currentRequest,phase:'Generating'};
-        log({event:'model_switch_ready',alias:profile.Alias});
+          log({event:'model_switch_ready',alias:profile.Alias,operatingMode:config.OperatingMode||'Local',deviceIdentifier:state.DeviceIdentifier??null});
         if(abort.signal.aborted)return;
         const headers={'content-type':'application/json'};
         if(token)headers.authorization=`Bearer ${token}`;
@@ -324,6 +331,10 @@ export function makePowerShellSwitcher({installRoot,pwsh,switchScript,timeoutMs=
           throw new RouterError(503,'backend_not_loopback','The LM Studio server is not bound exclusively to loopback. Disable serving on the local network and bind it to 127.0.0.1, then retry.');
         if(state?.Status==='Error'&&state.Code==='backend_authentication')
           throw new RouterError(503,'backend_authentication','LM Studio denied API access. Set its token in the configured user environment variable and restart LoKiEnte; authentication stays enabled.');
+        if(state?.Status==='Error'&&state.Code==='operating_mode_conflict')
+          throw new RouterError(409,'operating_mode_conflict','Another LoKiEnte operating mode is active. Close its windows and stop that installation before changing modes.');
+        if(state?.Status==='Error'&&['remote_offline','remote_binding','remote_busy'].includes(state.Code))
+          throw new RouterError(503,state.Code,({remote_offline:'The bound LM Link host is unavailable. Restore its connection; no local fallback was started.',remote_binding:'The remote model file, variant or device binding changed. Check the host manifest and catalog.',remote_busy:'The bound host has a busy or foreign model. Finish its work before retrying.'})[state.Code]);
         if(state?.Status==='Error'&&state.Code==='resource_fit')
           throw new RouterError(503,'model_memory_unavailable','The local model cannot currently load. Free memory and retry; the model file is preserved.');
         if(state?.Status==='Error'&&state.Code==='model_unverified')
