@@ -222,5 +222,21 @@ try{
     Assert-Embedding ($script:loaded.Count -eq 1 -and $script:loaded[0].identifier -ceq 'coder-id' -and $script:unloads -eq $beforeUnloads+1) 'Disabling indexing unloads only the verified idle embedding and retains the coding model'
     Stop-ShadowEmbeddingModel -InstallRoot $root -Pool $pool
     Assert-Embedding ($script:unloads -eq $beforeUnloads+1) 'Repeated disable does not unload another model'
-    [pscustomobject]@{suite='CPU embedding and indexing configuration';passed=$true;checks=$count;limitations='LM Studio and GPU boundaries are mocked.'}|ConvertTo-Json
-}finally{Remove-Item -LiteralPath $root -Recurse -Force}
+    $pool|Add-Member -NotePropertyName OperatingMode -NotePropertyValue HybridClient
+    $pool|Add-Member -NotePropertyName RemoteDeviceIdentifier -NotePropertyValue remote-device
+    $script:loaded[0].deviceIdentifier='remote-device'
+    $script:estimateText=$normalEstimate;$script:freeRam=8GB;$script:afterLoadRam=$null;$script:afterInferenceRam=$null
+    function Get-CimInstance {param($ClassName,$OperationTimeoutSec,$ErrorAction);if($ClassName -cne 'Win32_OperatingSystem'){throw 'Unexpected inventory'};return @{FreePhysicalMemory=($script:freeRam/1KB)}}
+    function Get-LocalNvidiaGpu {throw 'A HybridClient CPU embedding must not require a local NVIDIA GPU.'}
+    $client=Initialize-ShadowEmbeddingModel -InstallRoot $root -Pool $pool -Definition $definition
+    Assert-Embedding ($client.Status -ceq 'Ready' -and $client.Device -ceq 'CPU') 'HybridClient can load and verify its CPU embedding without a local GPU while its remote coding model stays loaded'
+    $remote=@(Get-ShadowRemoteOwnedLoaded -Pool $pool -InstallRoot $root -LogDirectory $root)
+    Assert-Embedding ($remote.Count -eq 1 -and $remote[0].identifier -ceq 'coder-id') 'Remote model control accepts only the separately verified local CPU embedding alongside its bound model'
+    Stop-ShadowEmbeddingModel -InstallRoot $root -Pool $pool
+    Assert-Embedding ($script:loaded.Count -eq 1 -and $script:loaded[0].deviceIdentifier -ceq 'remote-device') 'Disabling client indexing preserves the remote coding instance'
+    [pscustomobject]@{suite='CPU embedding and indexing configuration';passed=$true;checks=$count;limitations='LM Studio/GPU boundaries and client RAM inventory are mocked.'}|ConvertTo-Json
+}finally{
+    $resolved=[IO.Path]::GetFullPath($root);$prefix=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
+    if(-not $resolved.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($resolved) -notlike 'shadow-embedding-*'){throw 'Unsafe cleanup'}
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+}

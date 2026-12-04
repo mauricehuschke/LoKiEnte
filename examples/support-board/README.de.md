@@ -6,7 +6,9 @@ Die Beispiel-App besitzt bereits eine Startseite, fünf Tests und eine funktioni
 
 ## Selbst ausprobieren
 
-Lade den [Ausgangsstand als ZIP](../support-api-head-starter.zip) herunter, entpacke ihn und folge der enthaltenen README für den ersten Git-Commit. Starte mit `node --test`. Öffne die API in deiner verwalteten LoKiEnte-Sitzung und gib diesen Auftrag in Kilos **shadow-chat** ein. Der Quellcode in diesem Repository enthält bereits die geprüfte Referenzänderung.
+1. Entpacke den [Ausgangsstand](../support-api-head-starter.zip) in einen eigenen Ordner. Dafür benötigst du Node.js ab Version 22.
+2. Führe die Git-Befehle aus der enthaltenen README im entpackten Projekt aus. Prüfe mit `node --test`, dass die fünf Ausgangstests bestehen.
+3. Wähle diesen Ordner im LoKiEnte-Desktopstarter und gib den folgenden Auftrag in Kilos **shadow-chat** ein. Der Quellcode neben dieser Anleitung enthält die fertige Referenzlösung.
 
 > Erweitere den bestehenden Node.js-Server um HEAD /api/summary. Status, Content-Type und Content-Length in Bytes müssen mit GET übereinstimmen. Der Body bleibt leer. Erhalte den JSON-Vertrag von GET und das Verhalten von /health. Nur die Summary-Route soll GET, HEAD ankündigen. Extrahiere die gemeinsame Antwort nach src/summary-response.cjs. Ergänze HTTP-Integrationstests auf Loopback, führe die bestehende Testsuite aus und fordere unabhängige Sicherheits- und Integrationsreviews an. Keine neuen Abhängigkeiten oder externen Netzwerkzugriffe.
 

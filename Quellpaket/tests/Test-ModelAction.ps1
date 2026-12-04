@@ -30,6 +30,12 @@ try {
     $rejected=$false
     try {$null=Select-BootstrapModelAction $root 'Keep' $old @{IndexingMode='Off'}}catch{$rejected=$true}
     if (!$rejected){throw 'Keep silently applied a different indexing policy'}
+    foreach($name in @('RemoteManifestPath','RemoteDeviceIdentifier')){
+        $changed=@{};$changed[$name]='different-host-input'
+        if((Select-BootstrapModelAction $root '' $old $changed).Action -ne 'Configure'){throw 'A changed explicit host input must select Configure.'}
+        $rejected=$false;try{$null=Select-BootstrapModelAction $root 'Keep' $old $changed}catch{$rejected=$true}
+        if(-not $rejected){throw 'Keep silently ignored changed host input.'}
+    }
     'PASS: model maintenance selection, default, migration and conflicts.'
 }finally{
     $expected=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar

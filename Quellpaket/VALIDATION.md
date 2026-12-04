@@ -2,6 +2,121 @@
 
 [Deutsch](VALIDATION.de.md)
 
+## Manifest discovery and installation paths - package 2026.11.30.4
+
+The paired main/package/usage guides distinguish Local, Remote first and Client
+after the host is active. Client Configure accepts an explicit `-RemoteManifestPath`
+or discovers `hybrid-host.json` beside its installer, ahead of an older saved path.
+It derives the device identifier and preserves checks against saved/explicit
+bindings. Keep reuses its saved runtime without requiring a new manifest; changed
+explicit host inputs require Configure. Updating an installer preserves the
+adjacent manifest.
+
+`HybridManifest.ps1` supplies the same complete manifest preflight to Windows
+PowerShell 5.1 bootstrap and PowerShell 7 setup/runtime. Invalid input is rejected
+before prerequisite/model mutations. `Test-HybridManifest.ps1` covers path
+precedence, saved-path reuse, device selection, malformed/unverified data, Keep
+and the actual generated bootstrap selection. Installer tests verify shared code
+parity, embedded bytes and checksums. Real two-PC/GPU/Kilo acceptance remains separate.
+
+## Current-directory provisioning - package 2026.11.30.3
+
+All three standalone installers and `Provision-Run.ps1` now default to the current
+PowerShell working directory. The paired root READMEs contain a mode table and
+complete provisioning commands, explicitly using `-InstallRoot (Get-Location).Path`.
+Usage guides and target test commands use the same destination convention; separate
+installation directories and exclusive operation still apply.
+
+`Test-InstallerModes.ps1` runs the actual initialization of every generated installer
+under Windows PowerShell 5.1 and PowerShell 7 with different script/working directories,
+a working path containing spaces and special characters, and an explicit override.
+It also checks fixed roles, syntax, embedded source bytes and checksums. Entry-script
+tests cover the helper's current-directory default and preserved explicit targets.
+These checks do not install tools or replace two-PC/GPU/Kilo target acceptance.
+
+## Operating-mode completion - package 2026.11.30.2
+
+The client now activates its paired LM Link for Configure/start/explicit acceptance,
+with bounded connection checks and actionable offline/binding/busy errors. Keep
+only restores saved configuration; it does not start models/Link, download models
+or claim new inference. Invalid manifests fail before existing models are changed.
+Repeated host startup preserves connected clients; changed active host contracts
+require a stop. Bootstrap and direct setup reject open managed editor profiles
+before package/tool writes. Single-model stop verifies that unload really completed.
+
+Client Off, OnDemand and Automatic indexing are implemented. Verified embeddings
+remain local/CPU with client RAM checks and the same router/LanceDB/acceptance
+contract; remote coding models remain bound to the host. Pending CPU ownership can
+be recovered separately from remote pending loads. Stop also cleans up owned client
+CPU embeddings, including valid incomplete pool states.
+
+New `Test-HybridHost.ps1` and `Test-HybridKeep.ps1` exercise the actual lifecycle/setup
+code with synthetic app boundaries and real state files. The embedding suite now
+checks a GPU-less client with a loaded remote LLM, local CPU inference and targeted
+cleanup. Mode tests include pre-provisioning editor exclusion; controller tests
+cover the remote error codes. The [ordered target test plan](../docs/usage/hybrid-tests.md)
+in the repository covers baseline Local, isolated host/client, mutual exclusion,
+restarts, failures, updates and all indexing modes. Direct CIM and junction cases
+remain blocked by this execution environment; actual two-PC/GPU/Kilo acceptance
+is still required. No target PASS or publication is claimed.
+
+## Exclusive operating modes - package 2026.11.30.1
+
+The branch implements separate Local, HybridRemote and HybridClient installers,
+fixed directory roles, machine-wide startup coordination, explicit stop and an
+LM Link adapter with device/file/variant/instance checks. Identical model file
+paths on more than one device are rejected before `lms load --exact`: the CLI
+implementation chooses the first exact path, independently of the preferred
+device in this branch of its implementation. Host GPU placement is retained in
+the manifest and passed explicitly for remote loads. Every remote role must pass
+chat, tool-call and tool-result-round-trip checks; the router checks device evidence
+again before forwarding. None of these source changes establishes target acceptance.
+
+New suites:
+
+- `Test-OperatingMode.ps1`: native child-process contention, simultaneous starts,
+  crash recovery, persistent Link reservation, invalid role reuse and corrupt state.
+  Uses actual Windows mutexes and files; CIM inventory is substituted.
+- `Test-OperatingModeDiscovery.ps1`: real Windows argument parsing and native
+  process start times with synthetic CIM records, including surviving routers,
+  editor collectors, unrelated processes, missing evidence and PID reuse.
+- `Test-OperatingModeCompatibility.ps1`: real mutex, JSON and atomic file-replacement
+  operations under Windows PowerShell 5.1, with synthetic process discovery.
+- `Test-StopOperatingMode.ps1`: the real stop entry body and mutex/files, with
+  synthetic editor/router/model/Link boundaries. Open windows and foreign instances
+  prevent unload/Link disable; owned cleanup and interrupted empty setup can stop.
+- `Test-HybridRuntime.ps1`: real model-pool orchestration/files with synthetic
+  CLI, HTTP and LM Link boundaries. Covers remote role tests, device disconnect,
+  ambiguous local/remote copies, busy/foreign instances and no local fallback.
+- `Test-HybridRouter.mjs`: real loopback HTTP, refusal of wrong/missing device
+  evidence before forwarding and per-request observed-device logging.
+- `Test-InstallerModes.ps1`: fixed roles, common embedded payload, exact source
+  bytes, embedded/runtime guard parity, PowerShell parsing and all SHA-256 files.
+
+Relevant existing model, router, provisioning/profile/report, launch, reprovisioning,
+extension and acceptance regressions are run as part of this change. The native
+desktop-collector probe now retries short sharing violations while its status is
+atomically published; it still requires actual child-process/output/exit evidence.
+Controller-error fixtures explicitly substitute machine coordination, which is
+covered independently above.
+
+Environment limits: the direct Windows CIM query is blocked here (no CIM resource
+access). The full existing bootstrap suite stops at its junction-creation case
+with Access denied after its preceding parser/payload/traversal checks pass.
+The existing installation-location suite reaches the same blocked junction case
+after its copy/preservation/rollback checks pass.
+These are blocked checks, not successful native end-to-end startup evidence.
+No real two-PC LM Link, GPU or VS Code/Kilo target acceptance was run for the new
+roles. HybridClient supports Dual and Off/OnDemand/Automatic CPU indexing. Run real fresh
+installation, reprovisioning, role conflict/start race, host/client outage, model
+change, exact device binding and visible Kilo response acceptance on both PCs
+before PR/release publication. Actual reports stay local. No Docker/Hyper-V is used.
+
+CLI contract was checked against `lmstudio-ai/lms` load implementation
+`7793014a3dc27ca2716c9ebc763b22e278c3bc1b` and LM Link status schema in
+`lmstudio-ai/lmstudio-js`, `LMLink.ts` blob
+`d09973a0961f0b71f3feb5a406756b3a6003d88b`.
+
 ## Kilo webview initialization and request correlation - package 2026.11.27.12
 
 The new target report uses helper 0.3.9, VS Code 1.148.0 and Kilo 7.8.32. All ten

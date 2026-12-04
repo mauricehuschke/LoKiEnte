@@ -1,3 +1,127 @@
+# Validierung des Provisionierungspakets
+
+[English](VALIDATION.md)
+
+## Manifesterkennung und Installationswege - Paket 2026.11.30.4
+
+Beide Fassungen von Haupt-, Paket- und Nutzungsanleitungen unterscheiden Local,
+zuerst Remote und danach Client bei aktivem Host. Client Configure verwendet einen
+ausdrücklichen `-RemoteManifestPath` oder findet `hybrid-host.json` neben seinem
+Installer, vor einem älteren gespeicherten Pfad. Die Gerätekennung wird gelesen
+und gegen gespeicherte/ausdrückliche Bindungen geprüft. Keep verwendet gespeicherte
+Laufzeitkonfiguration ohne neues Manifest; geänderte ausdrückliche Hostangaben
+verlangen Configure. Installerupdates erhalten das danebenliegende Manifest.
+
+`HybridManifest.ps1` stellt dem Bootstrap unter Windows PowerShell 5.1 und
+Setup/Laufzeit unter PowerShell 7 dieselbe vollständige Manifestvorprüfung bereit.
+Ungültige Eingaben werden vor Werkzeug-/Modelländerungen abgelehnt.
+`Test-HybridManifest.ps1` prüft Pfadvorrang, gespeicherte Pfade, Gerätewahl,
+ungültige/ungeprüfte Daten, Keep und die tatsächliche Auswahl im erzeugten Bootstrap.
+Installertests prüfen Quellgleichheit, eingebettete Bytes und Prüfsummen.
+Echte Zwei-PC-/GPU-/Kilo-Abnahme bleibt separat erforderlich.
+
+## Provisionierung im aktuellen Verzeichnis - Paket 2026.11.30.3
+
+Alle drei eigenständigen Installer und `Provision-Run.ps1` verwenden standardmäßig
+das aktuelle PowerShell-Arbeitsverzeichnis. Beide Haupt-READMEs enthalten eine
+Betriebsartentabelle und vollständige Provisionierungsbefehle mit ausdrücklichem
+`-InstallRoot (Get-Location).Path`. Nutzungsanleitungen und Zieltestbefehle verwenden
+dasselbe Zielprinzip; getrennte Installationsordner und exklusiver Betrieb gelten weiterhin.
+
+`Test-InstallerModes.ps1` führt die tatsächliche Initialisierung jedes erzeugten
+Installers unter Windows PowerShell 5.1 und PowerShell 7 aus: Skript und Arbeitsordner
+liegen getrennt, der Arbeitsordner enthält Leer- und Sonderzeichen, ein ausdrücklich
+gesetztes Ziel bleibt erhalten. Die Suite prüft außerdem feste Rollen, Syntax,
+eingebettete Quelldateien und Prüfsummen. Die Einstiegsskripttests prüfen den
+Arbeitsverzeichnisstandard des Helfers und ausdrücklich gesetzte Ziele.
+Diese Prüfungen installieren keine Werkzeuge und ersetzen keine Zwei-PC-/GPU-/Kilo-Abnahme.
+
+## Abschluss der Betriebsartenimplementierung - Paket 2026.11.30.2
+
+Der Client aktiviert sein gekoppeltes LM Link bei Configure/Start/ausdrücklicher
+Abnahme selbst, mit begrenzter Verbindungsprüfung und klaren Offline-/Bindungs-/
+Belegtfehlern. Keep übernimmt nur gespeicherte Konfiguration: kein Modell-/Linkstart,
+keine Downloads und kein neuer Inferenznachweis. Ungültige Manifeste brechen vor
+Änderungen bestehender Modelle ab. Ein wiederholter Hoststart erhält verbundene
+Clients; Änderungen am aktiven Hostvertrag benötigen einen Stopp. Bootstrap und
+direktes Setup blockieren offene verwaltete Editorprofile vor Paket-/Werkzeugänderungen.
+Single-Modell-Stopp prüft das tatsächlich abgeschlossene Entladen.
+
+Client-Indexierung mit Off, OnDemand und Automatic ist umgesetzt. Geprüfte Embeddings
+bleiben lokal auf der CPU, mit Client-RAM-Prüfung und demselben Router-/LanceDB-/
+Abnahmevertrag. Codingmodelle bleiben an den Host gebunden. Ausstehende CPU-Ladevorgänge
+werden getrennt von ausstehenden Remoteladevorgängen wiedererkannt. Stopp bereinigt
+auch eigene Client-CPU-Embeddings und gültige unvollständige Poolzustände.
+
+Neue Tests `Test-HybridHost.ps1` und `Test-HybridKeep.ps1` prüfen echten Lebenszyklus-/
+Setupcode mit synthetischen Anwendungsgrenzen und echten Zustandsdateien. Die
+Embedding-Suite prüft zusätzlich einen Client ohne GPU mit geladenem Remote-LLM,
+lokaler CPU-Inferenz und gezielter Bereinigung. Modustests prüfen die Editorsperre
+vor Provisionierung; Controllertests die Remote-Fehlercodes. Der geordnete Testplan
+`docs/usage/hybrid-tests.de.md` im Repository deckt Local, getrennten Host/Client,
+gegenseitigen Ausschluss, Neustart, Fehler, Updates und alle Indexmodi ab.
+Direkte CIM- und Junctionprüfungen sind hier weiterhin durch die Umgebung blockiert.
+Echte Zwei-PC-/GPU-/Kilo-Zielabnahme bleibt nötig; kein Ziel-PASS und keine
+Veröffentlichung werden behauptet.
+
+## Exklusive Betriebsarten - Paket 2026.11.30.1
+
+Der Branch implementiert getrennte Installer für Local, HybridRemote und
+HybridClient, feste Verzeichnisrollen, rechnerweite Startkoordination, einen
+ausdrücklichen Stopp und eine LM-Link-Anbindung mit Geräte-, Datei-, Varianten-
+und Instanzprüfung. Identische Modellpfade auf mehreren Geräten werden vor
+`lms load --exact` abgelehnt, weil diese CLI-Implementierung den ersten exakten
+Pfad unabhängig vom bevorzugten Gerät auswählt. Die geprüfte GPU-Platzierung des
+Hosts wird im Manifest erhalten und beim Remoteladen ausdrücklich übergeben.
+Jede Remoterolle muss Chat, Tool Call und Tool-Ergebnis-Rücklauf bestehen; der
+Router prüft den Gerätenachweis vor der Weiterleitung zusätzlich. Diese
+Quelländerungen belegen noch keine erfolgreiche Zielabnahme.
+
+Neue Tests:
+
+- `Test-OperatingMode.ps1`: echte Windows-Mutexe, Dateien und Kindprozesse für
+  konkurrierende Starts, Absturzerholung, dauerhafte Linkreservierung, falsche
+  Verzeichnisrollen und beschädigte Daten. Die CIM-Inventur ist ersetzt.
+- `Test-OperatingModeDiscovery.ps1`: echte Windows-Argumentauswertung und native
+  Prozesserstellungszeiten mit synthetischen CIM-Daten; überlebende Router,
+  Editorkollektoren, fremde Prozesse, fehlende Nachweise und PID-Wiederverwendung.
+- `Test-OperatingModeCompatibility.ps1`: echte Mutex-, JSON- und atomare
+  Dateioperationen unter Windows PowerShell 5.1 mit ersetzter Prozessinventur.
+- `Test-StopOperatingMode.ps1`: echter Stopp-Einstieg und Mutex/Dateien mit
+  synthetischen Editor-/Router-/Modell-/Link-Grenzen. Offene Fenster und fremde
+  Instanzen verhindern Entladen/Linkabschaltung; eigene Bereinigung und eine
+  unterbrochene leere Ersteinrichtung können gestoppt werden.
+- `Test-HybridRuntime.ps1`: echte Poolsteuerung/Dateien mit synthetischen CLI-,
+  HTTP- und LM-Link-Grenzen; Rollenprüfungen, Verbindungsabbruch, mehrdeutige
+  lokale/entfernte Kopien, beschäftigte/fremde Instanzen und fehlender lokaler Fallback.
+- `Test-HybridRouter.mjs`: echtes Loopback-HTTP; falsche/fehlende Gerätenachweise
+  werden vor Weiterleitung abgelehnt und beobachtete Geräte je Anfrage protokolliert.
+- `Test-InstallerModes.ps1`: feste Rollen, identische eingebettete Nutzlast,
+  genaue Quelldateien, gleiche Bootstrap-/Laufzeitsperre, Parser und alle SHA-256-Dateien.
+
+Die betroffenen bestehenden Modell-, Router-, Provisionierungs-/Profil-/Berichts-,
+Start-, Reprovisionierungs-, Erweiterungs- und Abnahmeregressionen werden ebenfalls
+ausgeführt. Die native Desktopprüfung wiederholt kurze Freigabekonflikte beim
+atomaren Schreiben ihres Status; echte Prozess-/Ausgabe-/Exitnachweise bleiben nötig.
+Fehlerzuordnungsfixtures ersetzen die separat geprüfte Rechnerkoordination ausdrücklich.
+
+Umgebungsgrenzen: Direkte Windows-CIM-Abfragen sind hier mangels Ressourcenzugriff
+blockiert. Die vollständige bestehende Bootstrap-Suite bricht beim Anlegen einer
+Junction mit Zugriff verweigert ab; die vorherigen Parser-/Nutzlast-/Pfadprüfungen
+bestehen. Das sind blockierte Prüfungen und kein vollständiger nativer Startnachweis.
+Die bestehende Installationspfadsuite erreicht dieselbe blockierte Junctionprüfung,
+nachdem ihre Kopier-/Erhaltungs-/Rücknahmeprüfungen bestanden wurden.
+Eine echte LM-Link-, GPU- und VS-Code-/Kilo-Zielabnahme auf zwei PCs wurde für die
+neuen Rollen noch nicht ausgeführt. HybridClient unterstützt Dual mit
+Off-/OnDemand-/Automatic-CPU-Indexierung. Vor PR/Release müssen Neuinstallation, Reprovisionierung,
+Rollenkonflikte/Startrennen, Host-/Clientausfall, Modellwechsel, genaue Gerätebindung
+und sichtbare Kilo-Antwort auf beiden PCs nachgewiesen werden. Echte Berichte
+bleiben lokal. Docker/Hyper-V werden nicht verwendet.
+
+CLI-Vertrag geprüft gegen `lmstudio-ai/lms`, Ladeimplementierung
+`7793014a3dc27ca2716c9ebc763b22e278c3bc1b`, und `lmstudio-ai/lmstudio-js`,
+LM-Link-Statusschema `LMLink.ts`, Blob `d09973a0961f0b71f3feb5a406756b3a6003d88b`.
+
 ## Kilo-Webview-Start und Anfragezuordnung - Paket 2026.11.27.12
 
 Der neue Zielbericht verwendet Helper 0.3.9, VS Code 1.148.0 und Kilo 7.8.32.

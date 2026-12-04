@@ -121,9 +121,11 @@ function Test-ShadowDesktopRunnerReady {
     $log=Join-Path $InstallRoot ('runtime/launcher-logs/'+$id+'-editor.log');$watch=[Diagnostics.Stopwatch]::StartNew()
     while($watch.Elapsed.TotalSeconds -lt 15){
         if(Test-Path -LiteralPath $log){
-            $text=[IO.File]::ReadAllText($log)
-            $statusPath=Join-Path $InstallRoot ('runtime/launch-requests/'+$id+'.status.json')
-            $status=if(Test-Path -LiteralPath $statusPath){Get-Content -LiteralPath $statusPath -Raw|ConvertFrom-Json}else{$null}
+            try{
+                $text=[IO.File]::ReadAllText($log)
+                $statusPath=Join-Path $InstallRoot ('runtime/launch-requests/'+$id+'.status.json')
+                $status=if(Test-Path -LiteralPath $statusPath){Get-Content -LiteralPath $statusPath -Raw|ConvertFrom-Json}else{$null}
+            }catch [IO.IOException]{Start-Sleep -Milliseconds 100;continue}
             if($text.Contains($marker) -and $text.Contains('Process exited with code 0') -and $status -and $status.phase -ceq 'exited' -and $status.exitCode -eq 0){return}
         }
         Start-Sleep -Milliseconds 100

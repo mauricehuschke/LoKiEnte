@@ -3,6 +3,7 @@
 [CmdletBinding()]
 param(
     [string]$InstallRoot,
+    [ValidateSet('Local','HybridRemote','HybridClient')][string]$OperatingMode='Local',
     [string]$BundleVersion,
     [string]$PayloadHash,
     [Collections.IDictionary]$PackageFiles,
@@ -67,7 +68,7 @@ if($null -eq $definition){throw 'Ripgrep audit data missing.'}
 . ([scriptblock]::Create($definition.Extent.Text))
 
 function Add-AuditCheck {
-    param([string]$Name,[ValidateSet('PASS','WARN','FAIL','MISSING','SKIP')][string]$Status,[string]$Message,$Data=$null)
+    param([string]$Name,[ValidateSet('PASS','WARN','FAIL','MISSING','SKIP','NOT_APPLICABLE')][string]$Status,[string]$Message,$Data=$null)
     $checks.Add([pscustomobject]@{name=$Name;status=$Status;message=$Message;data=$Data})
 }
 
@@ -202,7 +203,7 @@ foreach($name in $candidates.Keys){
         }
         $tools[$name]=$path
         if(-not $path){
-            $status=if($name -in @('winget','nvidia-smi')){'FAIL'}else{'MISSING'}
+            $status=if($name -eq 'nvidia-smi' -and $OperatingMode -eq 'HybridClient'){'NOT_APPLICABLE'}elseif($name -in @('winget','nvidia-smi')){'FAIL'}else{'MISSING'}
             Add-AuditCheck "tool.$name" $status $(if($status -eq 'FAIL'){'Prerequisite missing; provide it before provisioning.'}else{'Missing; can be installed during normal setup.'})
             continue
         }
@@ -277,6 +278,7 @@ try{
     }else{Add-AuditCheck 'tool.kilo' MISSING 'No private Kilo installation found. Setup may reuse a compatible global CLI.'}
 }catch{Add-AuditCheck 'tool.kilo' FAIL $_.Exception.Message}
 try{
+    if($OperatingMode -eq 'HybridClient'){throw 'Local GPU/model recommendations do not apply to HybridClient; host evidence is checked during Configure.'}
     if(-not $tools['nvidia-smi']){throw 'GPU memory cannot be verified without nvidia-smi.'}
     $text=Invoke-AuditNative $tools['nvidia-smi'] @('--query-gpu=name,memory.total,memory.free,driver_version','--format=csv,noheader,nounits')
     $gpus=@(foreach($line in ($text -split '\r?\n')){
@@ -503,11 +505,18 @@ foreach($definition in $definitions){
     }catch{Add-AuditCheck 'online.model' WARN $_.Exception.Message @{profile=$definition.Name}}
 }
 Add-AuditCheck 'inference' SKIP 'Memory estimation, model loading, chat/tool smoke tests and effective Kilo configuration are reserved for normal setup.'
+if($OperatingMode -eq 'HybridClient'){
+    foreach($check in @($checks|Where-Object {$_.name -match '^(model\.|gpu$|tool\.nvidia-smi$)'})){
+        $check.status='NOT_APPLICABLE'
+        $check.message='Local GPU/model check does not apply to HybridClient. Remote origin and inference remain unverified by AuditOnly.'
+    }
+    Add-AuditCheck 'hybrid.remote' WARN 'Remote device, model files and inference must be verified by HybridClient Configure and real Kilo acceptance. AuditOnly does not load models.'
+}
 $failed=@($checks|Where-Object {$_.status -eq 'FAIL'}).Count
 $warnings=@($checks|Where-Object {$_.status -eq 'WARN'}).Count
 $missing=@($checks|Where-Object {$_.status -eq 'MISSING'}).Count
 [pscustomobject]@{
-    schema=2;mode='AUDIT_ONLY';checkedAtUtc=[DateTime]::UtcNow.ToString('o');bundleVersion=$BundleVersion
+    schema=2;mode='AUDIT_ONLY';operatingMode=$OperatingMode;checkedAtUtc=[DateTime]::UtcNow.ToString('o');bundleVersion=$BundleVersion
     status=$(if($failed){'BLOCKED'}elseif($warnings -or $missing){'ATTENTION_REQUIRED'}else{'PRECHECK_PASSED'})
     exitCode=$(if($failed){2}else{0})
     provisioningPerformed=$false;inferenceVerified=$false;installRoot=$InstallRoot;requestedIndexingMode=$IndexingMode

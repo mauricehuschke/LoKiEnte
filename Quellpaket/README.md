@@ -2,9 +2,45 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.11.27.12 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.12.04.1 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+
+**Jump to** [Operating modes](#operating-modes) · [Setup and audit](#1-getting-started) · [Acceptance](#verify-the-installed-toolchain) · [Updates and troubleshooting](#10-repeated-runs-updates-and-common-stops) · [Installation layout](#11-installation-layout-and-backup)
 
 ## Fresh installation and reprovisioning
+
+### Operating modes
+
+The build provides separate Local, HybridRemote and HybridClient installers.
+Use separate installation directories; only one may run on a given PC. Startup,
+provisioning, model controllers and acceptance coordinate across installations.
+Close managed editor windows and run `app/Stop-LoKiEnte.ps1` before changing modes.
+HybridRemote shares verified local models through LM Link; HybridClient binds a
+host manifest and verifies every remote model without a local GPU requirement or
+local fallback. Optional OnDemand/Automatic indexing uses verified client CPU
+embeddings with RAM checks. See the repository's
+`docs/usage/hybrid-modes.md` and German counterpart for the full setup and limits.
+
+#### Installation path 1: Local
+
+Use `Provision-LoKiEnte.ps1` for development and inference on one PC.
+
+#### Installation path 2: HybridRemote — first
+
+Provision with `Provision-LoKiEnte-HybridRemote.ps1`, complete acceptance, close
+the test window and start the host. It exports `hybrid-host.json`. Keep it running.
+
+#### Installation path 3: HybridClient — after the host
+
+Place the exported `hybrid-host.json` beside `Provision-LoKiEnte-HybridClient.ps1`
+and run client Configure. Alternatively pass `-RemoteManifestPath` with an absolute
+or current-directory-relative path. The device identifier is read automatically;
+a saved device binding is still checked. Explicit path takes priority over the
+adjacent file, which takes priority over a saved path. Replace the client installer
+and checksum without removing the adjacent manifest. Keep needs no new manifest;
+after changing host models, re-export/transfer the file before client Configure.
+All provisioning commands use `-InstallRoot (Get-Location).Path`.
+
+
 
 The local model router runs as a hidden Node process. Deleting installation files
 does not stop an already running process. Configure checks the configured router
@@ -71,7 +107,7 @@ failed case is never presented as a passed test.
 ### Automatic recommendations and initial confirmation
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LoKi -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest
 ```
 
 - `-UseRecommendedModelsBasedOnGPU` selects current GPU/RAM recommendations for
@@ -278,13 +314,13 @@ Use your usual coding-model options and add one of these flags:
 
 ```powershell
 # Default: keep memory available for coding and review
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off
 
 # Prepare indexing, ask at each desktop launch
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode OnDemand
 
 # Start indexing automatically for projects you have enabled in Kilo
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Automatic
 ```
 
 After changing modes, fully close all LoKiEnte VS Code windows and reopen the
@@ -397,11 +433,7 @@ functional acceptance, commit and push remain your responsibility.
 
 ### Build the installer from source
 
-On the development machine, update the version above and run
-`python .\Build-LoKiEnte.py 2026.11.23.3` from the repository root. The script
-rebuilds the embedded payload and checksum. The target Windows PC still needs
-only the generated PS1. A separate old ZIP is unnecessary for this process. The
-provisioning report records the version and checksum of the installer actually used.
+In the repository, follow “Build the installer” in `docs/development/README.md`. Its command reads the package version from this README. The build produces all three installers and their individual checksum files.
 
 **Validation boundary:** executable parser, behavior and failure tests validate
 the package. They do not establish a real installation on the target GPU machine.
@@ -411,17 +443,12 @@ succeeds, real chat/tool responses. Untested models are explicitly marked and yi
 
 ## 1. Getting started
 
-Download the current `Provision-LoKiEnte.ps1` to the Windows PC. This single file
-contains the complete package, documentation and regression tests. An older separate
-ZIP is not updated by this process and must not be treated as the same release.
-
-Open **Windows PowerShell 64-bit** in the download directory using your normal
-Windows account. An installer may display a Windows UAC prompt when needed.
+Choose the script for your [operating mode](#operating-modes) and verify its checksum from the same build. Open 64-bit Windows PowerShell in the desired installation directory using your normal Windows account. The commands in this section illustrate **Local** setup.
 
 ### Read-only preflight
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -AuditOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -AuditOnly
 ```
 
 The single PS1 supports this audit in Windows PowerShell 5.1 without first
@@ -429,8 +456,8 @@ installing PowerShell 7. It validates the embedded payload and runs the audit in
 memory. It does not extract the package into an installation directory, install
 software, start the local API, perform inference, or load/unload models.
 
-The default installation root is the directory containing the PS1, not the shell's
-working directory. Audit mode does not ask for a location or accept `y` as a location
+All three installers default to the current PowerShell working directory,
+independently of the PS1 location. Audit mode does not ask for a location or accept `y` as a location
 choice. A legacy installation under `%LOCALAPPDATA%\ShadowLocalAI` is reported only
 as a hint; specify its path explicitly to audit it. CLI operations may create their
 own caches or background effects; the package does not promise otherwise. Public
@@ -467,24 +494,20 @@ other checks can finish, with bounded process timeouts.
 `inferenceVerified` is always false in audit mode. To retain the report:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -AuditOnly > .\LoKiEnte-Audit.json
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -AuditOnly > .\LoKiEnte-Audit.json
 ```
 
 ### Provision or update
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path
 ```
 
 `ExecutionPolicy Bypass` applies to this process only. It does not change global
-policy or override Group Policy. The default root is the PS1 directory. An explicit
-root is also supported:
+policy or override Group Policy. All three installers use the current PowerShell
+working directory by default. Open your desired installation directory before running the command above.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LocalAI
-```
-
-If an old installation is found at another location, the menu offers:
+Confirm the displayed target with `y`, or pass `-SilentMode` for this run. If the Local installer finds a legacy installation at another location, the menu offers:
 
 1. Use the selected destination.
 2. Reuse the previous directory.
@@ -516,7 +539,7 @@ Setup creates a desktop shortcut unless `-NoShortcut` is supplied. To register
 an existing project during provisioning:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LocalAI -ProjectPath C:\Dev\MyProject
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ProjectPath C:\Dev\MyProject
 ```
 
 ### Models and first-run requirements
@@ -551,7 +574,7 @@ usable; setup does not approve application dialogs for you.
 ### Optional partial GPU offload
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LocalAI -IncludeFastModel -AllowPartialGpuOffload
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -IncludeFastModel -AllowPartialGpuOffload
 ```
 
 With partial offload enabled, setup tries `max`, `0.8` and `0.6` GPU offload at the
@@ -571,7 +594,7 @@ model inference.
 An optional single-model setup is available:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LocalAI -ModelMode Single
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single
 ```
 
 ### Open a project
@@ -639,15 +662,23 @@ Typical role suggestions include:
 
 | Role | Model | Approximate file size | Intended use |
 |---|---|---:|---|
-| `coder-high` | Qwen3-14B Q4_K_M | 9.0 GB | Demanding chat, planning, architecture and implementation. |
+| `coder-high` or Single | Nanbeige4.3-33B Q4_K_M | 20.05 GB | Complex coding, planning and multi-step tool use. Smaller candidates include Qwen3.8-27B and Qwen3-14B. |
 | `coder-fast` | Qwen3.5-9B Q4_K_M | 5.63 GB plus projector | Lighter chat, research and implementation. |
-| `review` | gpt-oss-20b MXFP4 | 12.1 GB | Separate review perspective. |
+| `review` | Inkling 2 Mini Q4_K_M | 17.48 GB plus 0.64 GB vision projector | Independent review of code and requirements. With less memory the first alternative is gpt-oss-20b. |
 | Optional `fast` | Qwen3.5-9B Q4_K_M | 5.63 GB plus projector | Read-only chat/research. |
 
 These are decimal file sizes, not VRAM requirements. Context and projectors require
 additional memory; the large weights together exceed 20 GB. Model files remain
 available on disk while GPU-loaded coding models switch sequentially. The default
 router is `127.0.0.1:1235`, with LM Studio at `127.0.0.1:1234`.
+
+### Select and download Inkling or Nanbeige
+
+Run provisioning with `-ModelAction Configure` and choose the model by name for the desired role. Add `-UseRecommendedModelsBasedOnGPU` to select automatically. Without partial offload, the current estimates require about 22.7 GiB free VRAM and 24.7 GiB free RAM for Nanbeige, or 20.9 and 22.9 GiB respectively for Inkling. LM Studio checks the actual configuration during setup.
+
+Nanbeige is a text model for multi-step coding and tool use. Inkling accepts text and images and supports coding assistants and tool use. LoKiEnte pairs them for implementation and independent review when both fit. Fast roles prioritize smaller models. [Nanbeige model card](https://huggingface.co/Nanbeige/Nanbeige4.3-33B) · [Inkling model card](https://huggingface.co/thinkingmachines/Inkling-2-Mini)
+
+The downloader fetches the pinned Q4_K_M file and, for Inkling, the matching BF16 projector. Interrupted transfers resume. Setup checks the byte count and SHA-256 before copying the files to LM Studio. To check the published hashes and read four bytes from each actual download URL, run `pwsh -NoProfile -File .\app\tests\Test-CatalogDownloadSources.ps1` from the installation directory. [Nanbeige GGUF files](https://huggingface.co/axteam/Nanbeige4.3-33B-GGUF/tree/4557e3ac7894d484773c776f4c6d1a85918441ee) · [Inkling GGUF files](https://huggingface.co/lmstudio-community/Inkling-2-Mini-GGUF/tree/23c938b028945d4b0fa9f71fb603b5cd1a683e71)
 
 Visible model names use `CODER HIGH`, `CODER FAST`, `REVIEW` and optional `FAST`.
 The `lmstudio/*` and `shadow-router` aliases resolve only to controlled local
@@ -670,7 +701,7 @@ next launch after a successful retry.
 To select the review model for Single mode:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot D:\LocalAI -ModelMode Single -PreferredModel GptOss20B
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -ModelMode Single -PreferredModel GptOss20B
 ```
 
 An already available custom model can use `-ModelKey` with `-SkipModelDownload`.
@@ -847,9 +878,7 @@ Kilo telemetry is disabled for launched processes, as is VS Code telemetry in th
 managed profile. OnDemand and Automatic in Dual mode prepare the local embedding service described above;
 project indexing still requires Kilo's per-project enablement. Single mode leaves
 indexing disabled. Agents can also use file search and targeted reading. Setup
-requires Internet access for software and model downloads. “Local” means inference
-on the Windows machine where LoKiEnte is installed; on a hosted VM this is the
-hosting provider's infrastructure. The package is not network isolation and cannot
+requires Internet access for software and model downloads. Local processes model requests on the editor’s PC. HybridClient sends model requests, including the project context they contain, over LM Link to the paired HybridRemote host. On a hosted VM, inference runs on the hosting provider’s infrastructure. The package is not network isolation and cannot
 guarantee that every third-party application avoids update or metadata requests.
 
 If your existing LM Studio server requires authentication, provide the token in
@@ -885,7 +914,7 @@ configure unknown Python, Java, .NET or native build systems automatically.
 ## 10. Repeated runs, updates and common stops
 
 Finish active AI tasks before updating. A normal rerun reuses suitable applications,
-downloaded models and managed files. It checks every selected model again and stops
+downloaded models and managed files. Configure checks each selected model again. Keep reuses the saved configuration. Provisioning stops
 an owned router only when it has no active/queued work. Identical files are not
 rewritten. Changed managed configuration is backed up. User tasks and project check
 files are not reinitialized after their first creation.
@@ -907,7 +936,7 @@ persistent permission. Unreachable directories remain in the index and report.
 Set `-UpdatePolicy` once on the normal provisioning command. For example, run this from the installer folder for an existing installation at `D:\LoKi`:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot "D:\LoKi" -UpdatePolicy lts
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1 -InstallRoot (Get-Location).Path -UpdatePolicy lts
 ```
 
 | Policy | Target on installation and every subsequent provisioning run |

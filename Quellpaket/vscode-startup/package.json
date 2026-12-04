@@ -3,7 +3,7 @@
   "displayName": "LoKiEnte",
   "description": "Manage the local LoKiEnte session, Kilo rules and optional Windows isolation.",
   "publisher": "lokiente",
-  "version": "0.3.10",
+  "version": "0.3.12",
   "engines": {
     "vscode": "^1.105.1"
   },
@@ -75,6 +75,12 @@
         "enablement": "lokiente.managedWindow"
       },
       {
+        "command": "lokiente.security.approvedWeb",
+        "title": "Run E.T. approved web test",
+        "category": "LoKiEnte",
+        "enablement": "lokiente.managedWindow"
+      },
+      {
         "command": "lokiente.security.custom",
         "title": "Test a custom Kilo rule",
         "category": "LoKiEnte",
@@ -96,6 +102,14 @@
     "configuration": {
       "title": "LoKiEnte",
       "properties": {
+        "lokiente.url.allow": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "scope": "window",
+          "uniqueItems": true,
+          "description": "Set this in the managed Workspace tab to allow Kilo chats to read exact public HTTPS URLs. Use https://hostname/* for all query-free pages on one host. Leading WEB-ALLOW lines override the list for one message. User and folder settings cannot grant access."
+        },
         "lokiente.startup.openKilo": {
           "type": "boolean",
           "default": true,

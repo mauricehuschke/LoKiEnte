@@ -24,6 +24,8 @@ def main():
     readme = (source / "README.md").read_text(encoding="utf-8-sig")
     if not re.search(r"^Version: " + re.escape(args.version) + r"\s", readme, re.M):
         parser.error("Update the version in Quellpaket/README.md first")
+    if not re.search(r"^Version: " + re.escape(args.version) + r"\s", (source / "README.de.md").read_text(encoding="utf-8-sig"), re.M):
+        parser.error("Keep the English and German package versions aligned")
     paths = sorted(source.rglob("*"))
     files = {}
     for file in paths:
@@ -34,6 +36,7 @@ def main():
         if file.is_file():
             files[file.relative_to(source).as_posix()] = file.read_bytes()
     required = {
+        "OperatingMode.ps1", "HybridManifest.ps1", "HybridRuntime.ps1", "Stop-LoKiEnte.ps1",
         "assets/lokiente.ico", "Setup.ps1", "Start-LocalAI.ps1", "Invoke-SetupRequest.ps1",
         "UpdatePolicy.ps1", "DependencyVersions.ps1", "Indexing.ps1", "VsCodeProfile.ps1", "vscode-startup/package.json", "vscode-startup/extension.cjs",
         "vscode-startup/sync-guide.cjs", "vscode-startup/security-view.cjs",
@@ -46,6 +49,7 @@ def main():
         "WorkflowPolicy.ps1", "Invoke-ReviewedTask.ps1", "TaskPreparation.ps1",
         "WorkflowProgress.ps1", "KiloWorkflowTools.mjs", "WorkflowJob.mjs",
         "Run-ProjectCheck.mjs", "AcceptancePolicy.ps1", "AgentTemplates.ps1",
+        "ApprovedWeb.cjs", "Read-ApprovedPage.cjs", "security-probe/approved-web.cjs", "vscode-startup/acceptance-configuration.cjs",
         "New-WelcomeTestProject.ps1", "welcome-example/package.json",
         "welcome-example/discount.cjs", "welcome-example/README.md", "welcome-example/README.de.md",
         "README.de.md", "WORKFLOW.md", "WORKFLOW.de.md", "VALIDATION.de.md",
@@ -67,6 +71,22 @@ def main():
     digest = hashlib.sha256(data).hexdigest()
     encoded = "\n".join(textwrap.wrap(base64.b64encode(data).decode("ascii"), 120))
     script = installer.read_text(encoding="utf-8-sig")
+    guard_source = files["OperatingMode.ps1"].decode("utf-8-sig").replace("\r\n", "\n")
+    guard = "# BEGIN OPERATING MODE GUARD\n" + guard_source + "\n# END OPERATING MODE GUARD\n"
+    if "# BEGIN OPERATING MODE GUARD" in script:
+        script, count = re.subn(r"(?ms)^# BEGIN OPERATING MODE GUARD\n.*?^# END OPERATING MODE GUARD\n", lambda _: guard, script)
+        if count != 1:
+            raise RuntimeError("Installer must contain exactly one operating-mode guard")
+    else:
+        script = script.replace("$bundleVersion=", guard + "$bundleVersion=", 1)
+    manifest_source = files["HybridManifest.ps1"].decode("utf-8-sig").replace("\r\n", "\n")
+    manifest_guard = "# BEGIN HYBRID MANIFEST PREFLIGHT\n" + manifest_source + "\n# END HYBRID MANIFEST PREFLIGHT\n"
+    if "# BEGIN HYBRID MANIFEST PREFLIGHT" in script:
+        script, count = re.subn(r"(?ms)^# BEGIN HYBRID MANIFEST PREFLIGHT\n.*?^# END HYBRID MANIFEST PREFLIGHT\n", lambda _: manifest_guard, script)
+        if count != 1:
+            raise RuntimeError("Installer must contain exactly one hybrid manifest preflight")
+    else:
+        script = script.replace("$bundleVersion=", manifest_guard + "$bundleVersion=", 1)
     replacements = {
         r"(?m)^(\$bundleVersion=)'[^']+'": f"'{args.version}'",
         r"(?m)^(\$payloadSha256=)'[a-f0-9]{64}'": f"'{digest}'",
@@ -76,12 +96,21 @@ def main():
         script, count = re.subn(pattern, lambda match: match[1] + value, script)
         if count != 1:
             raise RuntimeError("Installer must contain exactly one of each payload field")
-    temporary = installer.with_name(f"{installer.name}.{uuid.uuid4().hex}.tmp")
-    try:
-        temporary.write_bytes(script.replace("\n", "\r\n").encode("utf-8-sig"))
-        temporary.replace(installer)
-    finally:
-        temporary.unlink(missing_ok=True)
+    for role, name in (("Local", "Provision-LoKiEnte.ps1"),
+                       ("HybridRemote", "Provision-LoKiEnte-HybridRemote.ps1"),
+                       ("HybridClient", "Provision-LoKiEnte-HybridClient.ps1")):
+        output = root / name
+        variant, count = re.subn(r"(?m)^\$operatingMode='(?:Local|HybridRemote|HybridClient)'$", f"$operatingMode='{role}'", script)
+        if count != 1:
+            raise RuntimeError("Installer must declare exactly one fixed operating mode")
+        temporary = output.with_name(f"{output.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            output_bytes = variant.replace("\n", "\r\n").encode("utf-8-sig")
+            temporary.write_bytes(output_bytes)
+            temporary.replace(output)
+        finally:
+            temporary.unlink(missing_ok=True)
+        (root / (name + ".sha256")).write_bytes((hashlib.sha256(output_bytes).hexdigest() + "  " + name + "\n").encode("ascii"))
     print(f"{args.version}: {len(files)} files, SHA-256 {digest}")
 
 

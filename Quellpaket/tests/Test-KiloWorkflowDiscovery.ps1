@@ -11,10 +11,10 @@ $count=0
 function Assert-Discovery([bool]$Value,[string]$Message){if(-not $Value){throw "FAIL: $Message"};$script:count++}
 function New-FixtureConfiguration {
     $tools=@('loki_start','loki_status','loki_cancel','loki_details')
-    $config=@{permission=@{};agent=@{};provider=@{}}
+    $config=@{permission=@{loki_web='deny'};agent=@{};provider=@{}}
     foreach($tool in $tools){$config.permission[$tool]='deny'}
-    foreach($role in @('shadow-chat','shadow-chat-fast','shadow-implementer','shadow-plan','shadow-preparer','shadow-preparation-reviewer')){
-        $permission=@{}
+    foreach($role in @('shadow-chat','shadow-chat-fast','shadow-web','shadow-implementer','shadow-plan','shadow-preparer','shadow-preparation-reviewer')){
+        $permission=@{loki_web=$(if($role -in @('shadow-chat','shadow-chat-fast','shadow-web')){'allow'}else{'deny'})}
         foreach($tool in $tools){$permission[$tool]=if($role -in @('shadow-chat','shadow-chat-fast')){'allow'}else{'deny'}}
         $config.agent[$role]=@{permission=$permission}
     }
@@ -33,6 +33,8 @@ if(mode==='timeout') {setTimeout(()=>{},10000);} else {
   if(mode==='exit') process.exit(4);
   if(mode==='json') {console.log('not json');process.exit(0);}
   const tools=Object.fromEntries(['loki_start','loki_status','loki_cancel','loki_details'].map(name=>[name,['shadow-chat','shadow-chat-fast'].includes(role)]));
+  tools.loki_web=['shadow-chat','shadow-chat-fast','shadow-web'].includes(role);
+  if(mode==='wide-web' && role==='shadow-web') tools.webfetch=true;
   if(mode==='missing') delete tools.loki_start;
   if(mode==='string') tools.loki_start=String(tools.loki_start);
   if(mode==='leak'&&role==='shadow-implementer') tools.loki_start=true;
@@ -41,10 +43,10 @@ if(mode==='timeout') {setTimeout(()=>{},10000);} else {
 '@ | Set-Content -LiteralPath (Join-Path $testRoot 'backend.mjs') -Encoding utf8NoBOM
     $config=New-FixtureConfiguration
     $result=Invoke-DiscoveryCase 'ok' $config
-    Assert-Discovery ($result.Verified -and $result.RegistryRoles.Count -eq 2 -and $result.RegistryRoles['shadow-chat'] -and -not $result.RegistryRoles['shadow-implementer'] -and -not $result.InferenceUsed) 'Two real subprocess probes use strict environment and preserve allow/deny distinction'
+    Assert-Discovery ($result.Verified -and $result.RegistryRoles.Count -eq 3 -and $result.RegistryRoles['shadow-chat'] -and -not $result.RegistryRoles['shadow-implementer'] -and -not $result.InferenceUsed) 'Registry probes cover primary, web-only and implementation roles'
     $result=Invoke-DiscoveryCase 'ok' $config -Full
-    Assert-Discovery ($result.RegistryRoles.Count -eq 6 -and $result.PolicyRoles.Count -eq 6) 'Full probe covers every managed role'
-    foreach($mode in @('exit','json','missing','string','leak','identity','timeout')){
+    Assert-Discovery ($result.RegistryRoles.Count -eq 7 -and $result.PolicyRoles.Count -eq 7) 'Full probe covers every managed role'
+    foreach($mode in @('exit','json','missing','string','leak','wide-web','identity','timeout')){
         $failed=$false
         try{$null=Invoke-DiscoveryCase $mode $config}catch{$failed=$true}
         Assert-Discovery $failed "Reject $mode from real backend subprocess"

@@ -25,6 +25,7 @@ function applyEvent(state,event,now=Date.now()) {
     if(!event || state.finished)return;
     if(event.type==='plan'){
         state.model=event.model;state.modelId=event.modelId;state.role=event.role;state.phase='Running';
+        if(event.scope)state.scope=event.scope;
         state.checks=event.checks.map(item=>({...item,status:'PENDING'}));
     }else if(event.type==='step'){
         let item=state.checks.find(entry=>entry.check===event.check);

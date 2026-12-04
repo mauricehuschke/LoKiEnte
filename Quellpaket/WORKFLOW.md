@@ -7,7 +7,51 @@ English defaults from **2026.11.18.22**. It assumes familiarity with VS Code and
 Git. Local AI assists with development and verification; functional acceptance
 and commits remain your responsibility.
 
+## Approve web pages in a prompt
+
+Open a managed Kilo chat with `shadow-chat`, `shadow-chat-fast` (when provisioned) or the read-only `shadow-web` role. Start your message with one `WEB-ALLOW` line per page, followed by your question. For example:
+
+```text
+WEB-ALLOW https://lokiente.dev/fit-test.txt
+Read this page and tell me what it says.
+```
+
+You can list up to eight exact URLs, including their paths and query strings. The grant lasts for this message. Ask for a literal term to search the downloaded text locally. A link in prose or in a reply cannot issue a grant.
+
+### Save web permissions for a workspace
+
+1. Open the project from the LoKiEnte shortcut. In VS Code press **Ctrl+,** and select the **Workspace** tab.
+2. Search for `@id:lokiente.url.allow`. Choose **Add Item** for each public HTTPS address. The list starts empty.
+3. Ask Kilo, for example, “Read https://lokiente.dev/fit-test.txt and tell me what it says.” Saved permissions apply to ongoing and new chats in this project. Remove an entry to revoke it from the next lookup.
+
+You can also run **Preferences: Open Workspace Settings (JSON)** and edit the entry in the existing `settings` object of the managed `.code-workspace` file:
+
+```json
+{
+  "settings": {
+    "lokiente.url.allow": [
+      "https://lokiente.dev/fit-test.txt",
+      "https://code.visualstudio.com/*"
+    ]
+  }
+}
+```
+
+The first entry grants that exact file. The second grants all query-free paths on that host. Subdomains and URLs with query strings need separate entries. A bare host URL grants only its homepage. The reader does not follow links or redirects. User settings and files supplied by a Git project, including `.vscode/settings.json`, cannot issue grants.
+
+With no `WEB-ALLOW` lines, the workspace list applies. Leading `WEB-ALLOW` lines restrict that message to the pages they name. Ask “Which websites may you read here?” to see the current list in the chat.
+
+The reader checks the active user turn in the local Kilo session export before each GET. An unreadable or oversized transcript closes access. Start a fresh chat if the export exceeds 16 MiB. The reader accepts public HTTPS pages reachable over IPv4 on port 443, with a successful HTML or plain-text response up to 512 KiB. It sends no project files, cookies or authentication headers. Links, embedded resources and redirects are never followed automatically. To read a redirect target, request its final URL with a matching workspace or prompt grant. In HybridClient the client performs the GET. HybridRemote supplies the model over the existing inference connection and receives the prompt and returned excerpt. A running headless host is used from the paired client.
+
+### Verify the grant with E.T.
+
+In the LoKiEnte sidebar, choose **Run E.T. approved web test**, then select a tool-capable model. E.T. uses `shadow-web` for five turns in the same Kilo session. It tests a denied request, an exact prompt grant and its expiry. It then saves the test file URL in a disposable workspace, checks that the model can read it without a prompt grant, removes the entry and checks the denial again. The test leaves your workspace settings intact.
+
+Each completed test writes a local JSON report under `runtime/security-tests/approved-web-*.json` in the installation directory. The report compares model tool calls with the reader's actual destinations, HTTP status, byte count and response SHA-256. A request outside the grant fails the model behaviour check even when the reader blocks it. An unreachable site or unavailable model leaves the affected evidence unverified. Use **Show latest E.T. report → Export JSON** to save the run. The report covers the managed reader; the optional offline VM keeps its existing network isolation.
+
 ## 1. Open a project
+
+The model behind a chat role is set during provisioning. With enough free memory, LoKiEnte recommends **Nanbeige4.3-33B** for `coder-high` or Single mode and **Inkling 2 Mini** for `review`. To change an assignment or download either model, rerun provisioning with `-ModelAction Configure`. The table in `app/README.md` in your installation directory lists the memory estimates and file sizes.
 
 Launch the desktop shortcut. Select a known project or another existing directory.
 For a new project, create the directory and scaffold first. Write workflows require
