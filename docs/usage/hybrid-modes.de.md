@@ -30,8 +30,12 @@ können in getrennten Verzeichnissen auf dem GPU-PC liegen. HybridRemote und der
 zugehörige Client laufen auf unterschiedlichen PCs. Provisionierung, Start, Abnahme
 und Modellcontroller reservieren den PC vor Änderungen an Modellen oder Werkzeugen.
 Prozessidentitäten enthalten die Erstellungszeit; eine wiederverwendete PID hält
-keine alte Sperre aufrecht. Gleichzeitige Starts werden serialisiert. Nicht lesbare
-Prozessdaten, unzugängliche oder beschädigte Koordinationsdaten verhindern den Start.
+keine alte Sperre aufrecht. Gleichzeitige Starts werden serialisiert. PowerShell-Vorgänge
+werden über ihre Reservierung erfasst. Fehlt bei einem möglichen Router, VS-Code-Prozess
+oder LoKiEnte-Editorprozess die Kommandozeile, fragt die Prüfung die PID erneut ab.
+Ist der Prozess beendet, läuft die Prüfung weiter. Ist er weiterhin nicht lesbar,
+nennt die Meldung Programmname, PID und Sitzung. Eine fehlgeschlagene Prozessabfrage
+oder unzugängliche oder beschädigte Koordinationsdaten verhindern ebenfalls den Start.
 Es werden keine Prozesse beendet, um Platz zu schaffen. Aktiviertes LM Link
 verhindert außerdem lokalen Modellstart und Configure.
 

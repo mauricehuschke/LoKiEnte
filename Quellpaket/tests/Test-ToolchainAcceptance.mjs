@@ -64,6 +64,19 @@ test('a completed tool result and completed final answer are both required', () 
     assert.equal(inspect([...events, { type: 'error' }]).error, true);
     assert.throws(() => inspectKiloEvents('{"type":', marker, file));
 });
+test('relative Kilo read paths use the child workspace and must identify the exact probe', () => {
+    const project = path.resolve('synthetic-acceptance-project');
+    const probe = path.join(project, 'probe-coder-high.txt');
+    const recorded = structuredClone(events);
+    const readAt = input => {
+        recorded[0].part.state.input.filePath = input;
+        return inspectKiloEvents(recorded.map(event => JSON.stringify(event)).join('\n'), marker, probe, project).read;
+    };
+    assert.equal(readAt('probe-coder-high.txt'), true);
+    assert.equal(readAt(probe), true);
+    assert.equal(readAt(path.join('sibling', 'probe-coder-high.txt')), false);
+    assert.equal(readAt(path.resolve('probe-coder-high.txt')), false);
+});
 test('missing, skipped, failed and blocked evidence never produces PASS', () => {
     assert.equal(summarize([], ['real-host']), 'BLOCKED');
     for (const status of ['SKIPPED', 'BLOCKED', 'NOT_APPLICABLE']) assert.equal(summarize([{ id: 'a', status }], ['a']), 'BLOCKED');
