@@ -186,7 +186,7 @@ function Reset-ShadowSetupLoadedModels {
         if($Port -lt 1024 -or $Port -gt 65535){throw 'Invalid LM Studio port for the provisioning model reset.'}
         $pool=[pscustomobject]@{LmsPath=$LmsPath;BackendApiBaseUrl="http://127.0.0.1:$Port/v1";ApiTokenEnvironmentVariable=$ApiTokenEnvironmentVariable}
         Ensure-SmpServer -Pool $pool -LogDirectory $logs
-        $loaded=@(Invoke-LrJson -LmsPath $LmsPath -Arguments @('ps','--json') -LogDirectory $logs)
+        $loaded=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $LmsPath -Arguments @('ps','--json') -LogDirectory $logs) -LmsPath $LmsPath -LogDirectory $logs)
         $ids=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         foreach($item in $loaded){
             $id=[string](Get-LrProperty $item 'identifier')
@@ -201,7 +201,7 @@ function Reset-ShadowSetupLoadedModels {
             $response=Invoke-LrApi -Uri "http://127.0.0.1:$Port/api/v1/models/unload" -Headers $headers -Method POST -Body @{instance_id=$id} -TimeoutSeconds 120
             if((Get-LrProperty $response 'instance_id') -cne $id){throw "LM Studio did not confirm unloading the configured instance '$id'."}
         }
-        $after=@(Invoke-LrJson -LmsPath $LmsPath -Arguments @('ps','--json') -LogDirectory $logs)
+        $after=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $LmsPath -Arguments @('ps','--json') -LogDirectory $logs) -LmsPath $LmsPath -LogDirectory $logs)
         if($after.Count){throw 'LM Studio still reports loaded models after the Configure reset. No model test was started.'}
         Write-ShadowMessage "Configure model reset verified: $($loaded.Count) local model(s) unloaded; no loaded instance remains." 'OK'
         return [pscustomobject]@{status='PASS';port=$Port;unloaded=@($loaded|ForEach-Object {[string](Get-LrProperty $_ 'identifier')});loadedAfter=0;scope='ModelAction Configure only'}
@@ -223,6 +223,8 @@ function Get-SmpOwnedLoaded {
             }
             $loaded=@($loaded|Where-Object {$null -eq (Get-LrProperty $_ 'deviceIdentifier' '__unknown__')})
             foreach($local in $loaded){if(-not(Test-ShadowOwnedClientEmbedding -Pool $Pool -Owner $Owner -Instance $local)){throw 'HybridClient local model is not its verified CPU embedding instance.'}}
+        }else{
+            $loaded=@(Select-ShadowLocalLoaded -Loaded $loaded -LmsPath $Pool.LmsPath -LogDirectory $LogDirectory)
         }
         $embeddingId='shadow-'+$Owner.OwnerId+'-embedding'
         if(@($loaded|Where-Object {(Get-LrProperty $_ 'identifier') -ceq $embeddingId}).Count -gt 1){
@@ -288,7 +290,7 @@ function Remove-SmpOwnedInstance {
 function Test-SmpLoadedProfile {
     param($Pool,$Profile,$Owner,[string]$LogDirectory)
     Assert-LrLoopbackListener -Port ([Uri]$Pool.BackendApiBaseUrl).Port
-    $ps=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory)
+    $ps=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory) -LmsPath $Pool.LmsPath -LogDirectory $LogDirectory)
     if(@($ps|Where-Object {(Get-LrProperty $_ 'identifier') -ceq ('shadow-'+$Owner.OwnerId+'-embedding')}).Count -gt 1){
         throw 'Multiple instances use the managed embedding identifier. No instance will be changed.'
     }
@@ -609,7 +611,7 @@ function Start-LocalModelPool {
         $null=Switch-ShadowRemoteModel -InstallRoot $InstallRoot -Alias $pool.PrimaryAlias
         return $pool
     }
-    $null=Assert-ShadowLinkDisabled -LmsPath $pool.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
+    $null=Assert-ShadowLinkLocalUse -LmsPath $pool.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
     $lock=Enter-SmpLock -InstallRoot $InstallRoot
     try {
         $owner=Get-SmpOwner -InstallRoot $InstallRoot

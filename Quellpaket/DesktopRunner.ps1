@@ -109,6 +109,13 @@ function Wait-ShadowEditorHost {
     throw "VS Code did not confirm the current LoKiEnte helper $ExpectedVersion in the managed profile. Fully close older managed VS Code windows and reopen LoKiEnte. See runtime/launcher-logs and Extension Host logs; installation listing alone does not prove a running extension."
 }
 
+function Read-ShadowSharedText {
+    # The desktop launcher appends while this reads; File.ReadAllText would deny its writes.
+    param([string]$Path)
+    $stream=[IO.FileStream]::new($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+    try{$reader=[IO.StreamReader]::new($stream,[Text.UTF8Encoding]::new($false));try{return $reader.ReadToEnd()}finally{$reader.Dispose()}}finally{$stream.Dispose()}
+}
+
 function Test-ShadowDesktopRunnerReady {
     param([string]$InstallRoot,[string]$NodePath,[string]$WorkingDirectory)
     $directory=Join-Path $InstallRoot 'tooling/desktop-runner';$binary=Join-Path $directory 'LoKiEnte.exe'
@@ -122,10 +129,14 @@ function Test-ShadowDesktopRunnerReady {
     while($watch.Elapsed.TotalSeconds -lt 15){
         if(Test-Path -LiteralPath $log){
             try{
-                $text=[IO.File]::ReadAllText($log)
+                $text=Read-ShadowSharedText $log
                 $statusPath=Join-Path $InstallRoot ('runtime/launch-requests/'+$id+'.status.json')
                 $status=if(Test-Path -LiteralPath $statusPath){Get-Content -LiteralPath $statusPath -Raw|ConvertFrom-Json}else{$null}
-            }catch [IO.IOException]{Start-Sleep -Milliseconds 100;continue}
+            }catch{
+                # The launcher replaces the status file atomically; it can be briefly missing, locked or partial.
+                Start-Sleep -Milliseconds 100;continue
+            }
+            if($status -and $status.phase -ceq 'failed'){throw "The native desktop collector failed: $($status.error)"}
             if($text.Contains($marker) -and $text.Contains('Process exited with code 0') -and $status -and $status.phase -ceq 'exited' -and $status.exitCode -eq 0){return}
         }
         Start-Sleep -Milliseconds 100
