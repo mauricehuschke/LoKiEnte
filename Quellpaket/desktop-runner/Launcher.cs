@@ -53,9 +53,19 @@ internal static class Launcher {
         text = Safe(text);
         lock(Gate) {
             string dir = Path.Combine(Root, "runtime", "launcher-logs"); Directory.CreateDirectory(dir);
-            string utc = DateTime.UtcNow.ToString("o");
-            File.AppendAllText(Path.Combine(dir, RunId + "-" + Component + ".log"), utc + " [" + level + "] " + text + Environment.NewLine, new UTF8Encoding(false));
-            // The managed VS Code Output tails these logs; PS worker events use its own JSONL writer.
+            byte[] line = new UTF8Encoding(false).GetBytes(DateTime.UtcNow.ToString("o") + " [" + level + "] " + text + Environment.NewLine);
+            string file = Path.Combine(dir, RunId + "-" + Component + ".log");
+            // Acceptance probes, the VS Code Output tail and scanners read these logs
+            // concurrently. Share access and retry brief locks instead of failing the launch.
+            for(int attempt = 1; ; attempt++) {
+                try {
+                    using(FileStream stream = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) stream.Write(line, 0, line.Length);
+                    return;
+                } catch(IOException) {
+                    if(attempt >= 250) throw;
+                    Thread.Sleep(20);
+                }
+            }
         }
     }
     private static void EditorStatus(string phase, string error, int? exitCode = null) {

@@ -15,11 +15,20 @@ try{
     $node=(Get-Command node -CommandType Application|Select-Object -First 1).Source
     Test-ShadowDesktopRunnerReady -InstallRoot $root -NodePath $node -WorkingDirectory $root
     Assert-Desktop $true 'The installed acceptance probe must verify the actual native collector without a VM/container.'
+    $lockId=Start-ShadowEditor -InstallRoot $root -CodePath $node -Arguments @('-e','setTimeout(()=>console.log("late-output"),1500)') -WorkingDirectory $root -Environment @{}
+    $lockLog=Join-Path $root ('runtime/launcher-logs/'+$lockId+'-editor.log');$watch=[Diagnostics.Stopwatch]::StartNew()
+    while(-not(Test-Path -LiteralPath $lockLog) -and $watch.Elapsed.TotalSeconds -lt 10){Start-Sleep -Milliseconds 20}
+    # A reader that only shares Read (like File.ReadAllText) blocks appends while open.
+    $blocking=[IO.FileStream]::new($lockLog,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+    try{Start-Sleep -Milliseconds 2500}finally{$blocking.Dispose()}
+    $lockStatus=Join-Path $root ('runtime/launch-requests/'+$lockId+'.status.json');$watch.Restart();$state=$null
+    while($watch.Elapsed.TotalSeconds -lt 15){if(Test-Path -LiteralPath $lockStatus){try{$state=Get-Content -LiteralPath $lockStatus -Raw|ConvertFrom-Json}catch [IO.IOException]{$state=$null};if($state -and $state.phase -cne 'started'){break}};Start-Sleep -Milliseconds 100}
+    Assert-Desktop ($state.phase -ceq 'exited' -and $state.exitCode -eq 0 -and (Read-ShadowSharedText $lockLog).Contains('late-output')) 'A temporarily locked log must not abort the collected child process.'
     $arguments=@('-e','console.log(JSON.stringify(process.argv.slice(1)));console.error("synthetic-desktop-secret");process.exitCode=9','','path with spaces\','quote"inside','Unicode-ü','$(never execute)')
     $id=Start-ShadowEditor -InstallRoot $root -CodePath $node -Arguments $arguments -WorkingDirectory $root -Environment @{LOKIENTE_TEST_TOKEN='synthetic-desktop-secret';ELECTRON_RUN_AS_NODE='must-be-removed'}
     $log=Join-Path $root ('runtime/launcher-logs/'+$id+'-editor.log');$watch=[Diagnostics.Stopwatch]::StartNew()
-    while($watch.Elapsed.TotalSeconds -lt 20){if((Test-Path -LiteralPath $log) -and ([IO.File]::ReadAllText($log)).Contains('Process exited with code 9')){break};Start-Sleep -Milliseconds 100}
-    $text=[IO.File]::ReadAllText($log)
+    while($watch.Elapsed.TotalSeconds -lt 20){if((Test-Path -LiteralPath $log) -and (Read-ShadowSharedText $log).Contains('Process exited with code 9')){break};Start-Sleep -Milliseconds 100}
+    $text=Read-ShadowSharedText $log
     Assert-Desktop ($text.Contains('Process exited with code 9') -and $text.Contains('[ERROR] [REDACTED]')) 'Real child stdout, stderr and nonzero exit must be collected without a terminal.'
     Assert-Desktop (-not $text.Contains('synthetic-desktop-secret')) 'The desktop collector must redact inherited token values.'
     $line=@($text -split '\r?\n'|Where-Object {$_ -match '\[INFO\] \['})[0]

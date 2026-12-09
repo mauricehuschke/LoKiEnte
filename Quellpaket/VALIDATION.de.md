@@ -2,7 +2,7 @@
 
 [English](VALIDATION.md)
 
-## Modusstopp bei gemeinsam genutztem LM Link - Paket 2026.12.09.1
+## Modusstopp bei gemeinsam genutztem LM Link - Paket 2026.12.09.2
 
 Bei aktiviertem LM Link listet `lms ps` auch Instanzen verbundener Peers.
 Stopp, Configure-Reset, Modellpool-Besitzprüfung und Prüfung geladener Profile
@@ -15,6 +15,13 @@ während es startet oder stoppt. `Test-StopOperatingMode.ps1` prüft Standard-
 Beibehaltung, ausdrückliches Deaktivieren, Peer-Instanz und unbekanntes Gerät;
 `Test-HybridRuntime.ps1` prüft Filter und Link-Zustände. Zielabnahme: HybridRemote
 mit geladenem Peer-Modell stoppen, danach Local provisionieren.
+
+Der Desktop-Kollektor hängt Launcher-Logs mit geteiltem Lese-/Schreibzugriff an
+und wiederholt kurze Sperren; die Abnahme liest sie mit geteiltem Zugriff und
+toleriert das atomare Ersetzen der Statusdatei. Bisher konnte ein gleichzeitiges
+`File.ReadAllText` den Kollektor nach bereits geschriebener Probe-Ausgabe mit einer
+Freigabeverletzung abbrechen. `Test-DesktopRunner.ps1` hält eine reine Lesesperre
+auf einem laufenden Log und verlangt, dass Kindausgabe und Exitstatus erhalten bleiben.
 
 ## Manifesterkennung und Installationswege - Paket 2026.11.30.4
 
