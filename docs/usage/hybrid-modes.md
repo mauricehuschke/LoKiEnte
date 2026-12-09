@@ -35,7 +35,11 @@ VS Code process or LoKiEnte editor collector, the guard checks that PID again.
 If the candidate has exited, the check continues. If it is still unreadable, the
 message identifies its executable, PID and session. A failed process query or
 inaccessible or corrupt coordination state also blocks a start. Nothing is killed
-to make room. An enabled LM Link also blocks Local model startup and Configure.
+to make room. LM Link may stay enabled for Local model startup and Configure:
+local loads remain `--exact --local`, and instances hosted on other connected
+LM Link peers are ignored. Device-tagged instances that cannot be attributed to
+such a peer still block model work. A Link that is still connecting or
+disconnecting blocks until it is online or offline.
 
 ## Installation path 1: Local — one PC
 
@@ -51,7 +55,8 @@ For normal use start host before client; stop client before host.
 
 ## Installation path 2: HybridRemote — prepare and start the GPU host first
 
-Keep LM Link disabled while provisioning and running the local host acceptance:
+LM Link may stay enabled while provisioning and running the local host acceptance;
+host model loads stay `--local`, and instances on other peers are ignored:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -ModelAction Configure -IndexingMode Off -UseRecommendedModelsBasedOnGPU -SilentMode -RunAcceptanceTest
@@ -132,7 +137,9 @@ transfer its new manifest and configure Client afterwards.
 
 ## Stop before changing modes
 
-Close the active installation's managed VS Code windows and finish its model work:
+Close the active installation's managed VS Code windows and finish its model work.
+The stop script requires PowerShell 7.4 or newer: run it with `pwsh`, not
+`powershell.exe` (Windows PowerShell 5.1).
 
 ```powershell
 pwsh -NoProfile -File D:\LoKi-HybridClient\app\Stop-LoKiEnte.ps1
@@ -142,8 +149,11 @@ pwsh -NoProfile -File D:\LoKi-HybridRemote\app\Stop-LoKiEnte.ps1
 
 Use the same command with the Local installation path when leaving Local mode.
 Stop refuses running managed editor windows and foreign/busy/unverified model
-instances. It uses guarded router shutdown and targeted owned-model unloads;
-Hybrid stop disables LM Link. An active client must stop before its host. Then
+instances. Instances hosted on another connected LM Link peer are not this PC's
+models; stop neither unloads them nor treats them as a conflict. It uses guarded
+router shutdown and targeted owned-model unloads. LM Link stays in its current
+state because other LM Studio uses may rely on it; add `-DisableLmLink` to disable
+it as part of a hybrid stop. An active client must stop before its host. Then
 launch the other installation normally. Closing a console alone is insufficient
 while a router or host Link reservation remains active. After a crash, dead process
 reservations are discarded; surviving routers/editors and an active host reservation

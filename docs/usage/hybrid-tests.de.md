@@ -12,7 +12,7 @@ Alle Installer und SHA-256-Dateien müssen aus demselben Build `2026.11.30.5` st
 
 | Nr. | Rechner / Aktion | Erwartetes Ergebnis |
 | --- | --- | --- |
-| 01 | Beide: alle drei Installer gegen ihre SHA-256-Dateien prüfen; verwaltete Fenster schließen. | Prüfsummen stimmen. Auf dem GPU-PC ist LM Link vor Local/Host-Provisionierung deaktiviert. |
+| 01 | Beide: alle drei Installer gegen ihre SHA-256-Dateien prüfen; verwaltete Fenster schließen. | Prüfsummen stimmen. LM Link auf dem GPU-PC ist vor Local/Host-Provisionierung offline oder online (nicht verbindend/trennend). |
 | 02 | GPU-PC: Local mit Configure und vollständiger Abnahme provisionieren; danach über seine Desktopverknüpfung starten. | Jede Modellrolle besteht; echte Datei-Lese-/Tool-/Kilo-Antworten und sichtbare Abschlussbestätigung bestehen. Projektauswahl funktioniert. |
 | 03 | GPU-PC: Local-Fenster schließen und Local ausdrücklich stoppen. | Eigener Router und eigene Modelle beendet; Dateien/Projekte bleiben erhalten. |
 | 04 | GPU-PC: HybridRemote in getrenntem Verzeichnis mit Configure und vollständiger Abnahme provisionieren. | Dieselbe Toolkette und Modellabnahme bestehen; Local-Profil und Projekte bleiben erhalten. Abnahmefenster danach schließen. |
@@ -108,9 +108,10 @@ pwsh -NoProfile -File D:\LoKi-HybridClient\app\Start-LocalAI.ps1 -StartIndexing
 Die einmalige Kilo-Projektfreigabe für Indexierung erteilen und den Abschluss der
 Indexierung abwarten. Automatic ersetzt diese Zustimmung nicht.
 
-Vor jeder erneuten Provisionierung die verwalteten Fenster schließen. Vor einem
-Wechsel zu Local muss der Host-Link vollständig deaktiviert sein. Eine aktivierte
-LM-Link-Freigabe oder eine laufende fremde Instanz wird nicht stillschweigend beendet.
+Vor jeder erneuten Provisionierung die verwalteten Fenster schließen. LM Link darf
+beim Wechsel zu Local aktiviert bleiben; Instanzen anderer Peers werden ignoriert.
+Eine Instanz mit Gerätekennung, die nicht zu einem gelisteten Peer gehört, oder eine
+fremde lokale Instanz wird nicht stillschweigend beendet.
 
 ## Nachweise je Schritt
 

@@ -73,6 +73,32 @@ try{
     Assert-HybridFailure {Enable-ShadowHybridLink -LmsPath synthetic -LogDirectory $root -Attempts 1} 'sign-in'
     $script:link.issues=@()
     Assert-HybridFailure {Enable-ShadowHybridLink -LmsPath synthetic -LogDirectory $root -Attempts 1} 'deadline'
+    # Host/Local view with LM Link kept enabled: lms ps also lists peer-hosted instances.
+    $script:link=[pscustomobject]@{status='online';issues=@();deviceIdentifier='host-device';peers=@([pscustomobject]@{deviceIdentifier='peer-device';status='connected'})}
+    $null=Assert-ShadowLinkLocalUse -LmsPath synthetic -LogDirectory $root
+    Assert-Hybrid $true 'Local model work may proceed while a shared LM Link stays online.'
+    $script:link.status='stopping'
+    Assert-HybridFailure {Assert-ShadowLinkLocalUse -LmsPath synthetic -LogDirectory $root} 'still connecting or disconnecting'
+    $script:link.status='online'
+    $hostPool=[pscustomobject]@{LmsPath='synthetic';OperatingMode='HybridRemote'}
+    $hostOwner=[pscustomobject]@{OwnerId='hostowner';Entries=@([pscustomobject]@{InstanceId='shadow-hostowner-coder';ModelPath='host/coder.gguf';Verified=$true;Origin='verified-explicit-load'})}
+    $peerInstance=[pscustomobject]@{identifier='qwen3.5-9b';path='peer/model.gguf';deviceIdentifier='peer-device';status='idle';queued=0}
+    $ownedInstance=[pscustomobject]@{identifier='shadow-hostowner-coder';path='host/coder.gguf';deviceIdentifier=$null;status='idle';queued=0}
+    $script:loaded=@($peerInstance,$ownedInstance)
+    $owned=@(Get-SmpOwnedLoaded -Pool $hostPool -Owner $hostOwner -LogDirectory $root -IdleTimeoutSeconds 1)
+    Assert-Hybrid ($owned.Count -eq 1 -and $owned[0].identifier -ceq 'shadow-hostowner-coder') 'A peer-hosted instance must be ignored while owned local instances remain controlled.'
+    foreach($blocked in @(
+        [pscustomobject]@{identifier='other';path='x.gguf';deviceIdentifier='unlisted-device';status='idle';queued=0},
+        [pscustomobject]@{identifier='mine';path='x.gguf';deviceIdentifier='host-device';status='idle';queued=0},
+        [pscustomobject]@{identifier='shadow-hostowner-coder';path='peer/coder.gguf';deviceIdentifier='peer-device';status='idle';queued=0},
+        [pscustomobject]@{identifier='nodevice';path='x.gguf';status='idle';queued=0}
+    )){
+        $script:loaded=@($blocked,$ownedInstance)
+        Assert-HybridFailure {Get-SmpOwnedLoaded -Pool $hostPool -Owner $hostOwner -LogDirectory $root -IdleTimeoutSeconds 1} 'not unambiguously local'
+    }
+    $script:link.peers=@()
+    $script:loaded=@($peerInstance)
+    Assert-HybridFailure {Get-SmpOwnedLoaded -Pool $hostPool -Owner $hostOwner -LogDirectory $root -IdleTimeoutSeconds 1} 'not unambiguously local'
     @{suite='Hybrid runtime orchestration';passed=$true;checks=$script:checks;limitations='CLI, HTTP and LM Link boundaries are synthetic. No real GPU, network, Kilo or LM Link acceptance.'}|ConvertTo-Json
 }finally{
     $resolved=[IO.Path]::GetFullPath($root);$prefix=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar

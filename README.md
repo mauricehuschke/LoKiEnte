@@ -126,7 +126,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte.ps1
 
 #### Installation path 2: HybridRemote — prepare and start the GPU host first
 
-On the GPU PC, with LM Link initially disabled:
+On the GPU PC (LM Link may already be enabled for other uses):
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelAction Configure -ModelMode Dual -IncludeFastModel -AllowPartialGpuOffload -IndexingMode Off -UpdatePolicy lts -UseRecommendedModelsBasedOnGPU -SilentMode -WorkspaceTrust -RunAcceptanceTest

@@ -9,7 +9,7 @@ Use installers/checksums from the same `2026.11.30.5` build. No Docker/Hyper-V i
 
 | Step | Machine / action | Expected result |
 | --- | --- | --- |
-| 01 | Both: verify installer SHA-256 files and close managed windows. | Checksums match; LM Link is disabled on the GPU PC before Local/host provisioning. |
+| 01 | Both: verify installer SHA-256 files and close managed windows. | Checksums match; LM Link on the GPU PC is either offline or online (not connecting/disconnecting) before Local/host provisioning. |
 | 02 | GPU: provision Local Configure with full acceptance, then start its shortcut. | All model roles and real tool/Kilo round trips pass, including visible completion; project selection works. |
 | 03 | GPU: close Local windows and run its explicit stop command. | Owned router/models stop; project/model files remain. |
 | 04 | GPU: provision HybridRemote separately with Configure and full acceptance. | Same tools/model acceptance pass; Local profiles/projects survive. Close the acceptance window. |
@@ -101,8 +101,9 @@ pwsh -NoProfile -File D:\LoKi-HybridClient\app\Start-LocalAI.ps1 -StartIndexing
 Grant Kilo's one-time project indexing consent and wait for indexing to complete.
 Automatic does not grant that consent on your behalf.
 
-Close managed windows before reprovisioning. Disable the host Link completely
-before returning to Local. An enabled Link or foreign instance is not silently stopped.
+Close managed windows before reprovisioning. LM Link may remain enabled when
+returning to Local; instances on other peers are ignored. A device-tagged instance
+that is not on a listed peer, or a foreign local instance, is not silently stopped.
 
 ## Evidence per step
 

@@ -51,6 +51,35 @@ function Assert-ShadowLinkDisabled {
     return $status
 }
 
+function Assert-ShadowLinkLocalUse {
+    # Local model work accepts a disabled or stable enabled Link: loads use
+    # --exact --local and peer-hosted instances are excluded by Select-ShadowLocalLoaded.
+    param([string]$LmsPath,[string]$LogDirectory)
+    $status=Get-ShadowLinkStatus -LmsPath $LmsPath -LogDirectory $LogDirectory
+    if($status.status -cin @('starting','stopping')){
+        throw 'LM Link is still connecting or disconnecting. Retry when its status is online or offline.'
+    }
+    return $status
+}
+
+function Select-ShadowLocalLoaded {
+    # With LM Link enabled, lms ps also lists instances running on connected
+    # peers. Drop only those proven to be on another listed peer; every other
+    # device-tagged instance stays visible so the caller's strict checks apply.
+    param([object[]]$Loaded,[string]$LmsPath,[string]$LogDirectory)
+    $tagged=@($Loaded|Where-Object {$null -ne (Get-LrProperty $_ 'deviceIdentifier' '__unknown__')})
+    if(-not $tagged.Count){return @($Loaded)}
+    $status=Get-ShadowLinkStatus -LmsPath $LmsPath -LogDirectory $LogDirectory
+    $own=[string](Get-LrProperty $status 'deviceIdentifier' '')
+    $peers=@($status.peers|ForEach-Object {[string](Get-LrProperty $_ 'deviceIdentifier' '')}|Where-Object {$_ -and $_ -cne $own})
+    $localIds=@($Loaded|Where-Object {$null -eq (Get-LrProperty $_ 'deviceIdentifier' '__unknown__')}|ForEach-Object {[string](Get-LrProperty $_ 'identifier')})
+    return @($Loaded|Where-Object {
+        $device=Get-LrProperty $_ 'deviceIdentifier' '__unknown__'
+        $null -eq $device -or $device -ceq '__unknown__' -or $peers -cnotcontains [string]$device -or
+            $localIds -ccontains [string](Get-LrProperty $_ 'identifier')
+    })
+}
+
 function Assert-ShadowLinkPeer {
     param($Status,[string]$DeviceIdentifier)
     if(-not $DeviceIdentifier -or $DeviceIdentifier -ceq [string](Get-LrProperty $Status 'deviceIdentifier')){throw 'HybridClient requires an explicit remote LM Link device identifier.'}

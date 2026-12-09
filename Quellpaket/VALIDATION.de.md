@@ -2,6 +2,20 @@
 
 [English](VALIDATION.md)
 
+## Modusstopp bei gemeinsam genutztem LM Link - Paket 2026.12.09.1
+
+Bei aktiviertem LM Link listet `lms ps` auch Instanzen verbundener Peers.
+Stopp, Configure-Reset, Modellpool-Besitzprüfung und Prüfung geladener Profile
+ignorieren jetzt Instanzen, deren `deviceIdentifier` zu einem gelisteten Peer
+außer diesem Gerät gehört. Fehlende, nicht gelistete oder eigene Gerätekennungen
+sowie Kollisionen mit lokalen Instanzkennungen blockieren weiterhin. Stopp lässt
+LM Link unverändert, außer `-DisableLmLink` wird übergeben; lokaler Start,
+Configure und Setup tolerieren ein stabil aktiviertes Link und blockieren nur
+während es startet oder stoppt. `Test-StopOperatingMode.ps1` prüft Standard-
+Beibehaltung, ausdrückliches Deaktivieren, Peer-Instanz und unbekanntes Gerät;
+`Test-HybridRuntime.ps1` prüft Filter und Link-Zustände. Zielabnahme: HybridRemote
+mit geladenem Peer-Modell stoppen, danach Local provisionieren.
+
 ## Manifesterkennung und Installationswege - Paket 2026.11.30.4
 
 Beide Fassungen von Haupt-, Paket- und Nutzungsanleitungen unterscheiden Local,

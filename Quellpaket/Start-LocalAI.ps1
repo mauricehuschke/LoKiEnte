@@ -91,7 +91,7 @@ try {
         $configuration=New-ShadowAgentConfiguration -InstallRoot $InstallRoot -ModelCatalog (Get-ShadowPoolCatalog $pool) -MainModel $primary -ApiBaseUrl $router.ApiBaseUrl -ApiTokenEnvironmentVariable $pool.ApiTokenEnvironmentVariable @embeddingArguments
     }else{
         $state=Get-Content -LiteralPath $runtimeFile -Raw|ConvertFrom-Json
-        $null=Assert-ShadowLinkDisabled -LmsPath $state.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
+        $null=Assert-ShadowLinkLocalUse -LmsPath $state.LmsPath -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs')
         $runtime=Configure-LocalRuntime -StateRoot (Join-Path $InstallRoot 'runtime') -LmsPath $state.LmsPath -ModelKey $state.ModelPath -ContextLength $state.ContextLength -Port $state.Port -DownloadModel $false -ApiTokenEnvironmentVariable $state.ApiTokenEnvironmentVariable -AllowUnfitAttempt:($chain.ContainsKey('allowUnfitAttempt') -and $chain.allowUnfitAttempt -eq $true)
         if($runtime.Status -cnotin @('Ready','Deferred')){throw 'Local model status is unknown.'}
         $singleName=if($runtime.Status -ceq 'Deferred'){'LoKiEnte local [NOT YET VERIFIED]'}else{'LoKiEnte local - verified workflow'}

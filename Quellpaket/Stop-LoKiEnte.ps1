@@ -1,6 +1,6 @@
 #requires -Version 7.4
 [CmdletBinding()]
-param([string]$InstallRoot=(Split-Path -Parent $PSScriptRoot))
+param([string]$InstallRoot=(Split-Path -Parent $PSScriptRoot),[switch]$DisableLmLink)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 foreach($file in @('Common.ps1','Runtime.ps1','ModelPool.ps1','Indexing.ps1','Router.ps1','DesktopRunner.ps1')){. (Join-Path $PSScriptRoot $file)}
@@ -32,21 +32,22 @@ try{
     }elseif(Test-Path -LiteralPath (Join-Path $InstallRoot 'runtime/runtime-state.json')){
         $runtime=Get-Content -LiteralPath (Join-Path $InstallRoot 'runtime/runtime-state.json') -Raw|ConvertFrom-Json
         $lms=$runtime.LmsPath
-        $loaded=@(Invoke-LrJson -LmsPath $lms -Arguments @('ps','--json') -LogDirectory $logs)
+        $loaded=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $lms -Arguments @('ps','--json') -LogDirectory $logs) -LmsPath $lms -LogDirectory $logs)
         if(@($loaded|Where-Object {$_.identifier -cne $runtime.ModelId -or $null -ne (Get-LrProperty $_ 'deviceIdentifier' '__unknown__') -or $_.path -cne $runtime.ModelPath -or $_.status -cne 'idle' -or (Get-LrProperty $_ 'queued' -1) -ne 0}).Count){throw 'Foreign, busy or unverified model instances remain loaded. No mode switch is allowed.'}
         if($loaded.Count){
             $root=$runtime.ApiBaseUrl -replace '/v1/?$',''
             $result=Invoke-LrApi -Uri "$root/api/v1/models/unload" -Headers (Get-LrApiHeaders $runtime.ApiTokenEnvironmentVariable) -Method POST -Body @{instance_id=$runtime.ModelId} -TimeoutSeconds 120
             if((Get-LrProperty $result 'instance_id') -cne $runtime.ModelId){throw 'Single-model unload was not confirmed.'}
-            $remaining=@(Invoke-LrJson -LmsPath $lms -Arguments @('ps','--json') -LogDirectory $logs)
+            $remaining=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $lms -Arguments @('ps','--json') -LogDirectory $logs) -LmsPath $lms -LogDirectory $logs)
             if($remaining.Count){throw 'Loaded instances remain visible after single-model stop. No mode switch is allowed.'}
         }
     }else{
         $lms=Resolve-LocalLmsCommand
-        $loaded=@(Invoke-LrJson -LmsPath $lms -Arguments @('ps','--json') -LogDirectory $logs)
+        $loaded=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $lms -Arguments @('ps','--json') -LogDirectory $logs) -LmsPath $lms -LogDirectory $logs)
         if($loaded.Count){throw 'Model configuration is incomplete and loaded instances have no verified ownership. They remain unchanged; inspect LM Studio before retrying.'}
     }
-    if($mode -ne 'Local'){
+    # LM Link is shared by other LM Studio uses; leave it unchanged unless requested.
+    if($mode -ne 'Local' -and $DisableLmLink){
         $null=Invoke-LrNative -FilePath $lms -Arguments @('link','disable') -LogDirectory $logs -TimeoutSeconds 30
         $null=Assert-ShadowLinkDisabled -LmsPath $lms -LogDirectory $logs
     }

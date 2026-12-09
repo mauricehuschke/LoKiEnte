@@ -53,7 +53,7 @@ if($Scenario -like 'keep-*'){
     $ModelAction='Keep'
     $ModelMode=if ($Scenario -eq 'keep-single') {'Single'} else {'Dual'}
 }
-function Assert-ShadowLinkDisabled {param($LmsPath,$LogDirectory) return @{status='Disabled'}}
+function Assert-ShadowLinkLocalUse {param($LmsPath,$LogDirectory) return @{status='offline'}}
 function Resolve-ShadowSetupLms {param($StudioPath) if ($ModelAction -eq 'Keep'){throw 'Keep contacted LM Studio'}; return 'fixture'}
 function Stop-ShadowModelRouter {param($InstallRoot,$Pool,$RouterPort,$ApiTokenEnvironmentVariable,$NodePath,$PowerShellPath,[switch]$PassThru) return @{status='STOPPED'}}
 function Reset-ShadowSetupLoadedModels {param($InstallRoot,$LmsPath,$Port,$ApiTokenEnvironmentVariable) if($ModelAction -ne 'Configure'){throw 'Keep must not reset models'};[IO.File]::AppendAllText((Join-Path $InstallRoot 'reset-seen'),"reset`n");return @{status='PASS';port=1234}}

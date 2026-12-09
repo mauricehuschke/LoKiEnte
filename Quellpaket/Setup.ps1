@@ -504,7 +504,7 @@ try {
         $report.steps+=@('Saved model configuration reused; model downloads, runtime changes and inference tests skipped')
     } else {
         $lms=Invoke-ShadowProvisionStep -Id 'lmstudio-initialization-1' -Action { Resolve-ShadowSetupLms -StudioPath $studio }
-        $report.linkPreflight=Invoke-ShadowProvisionStep -Id 'lm-link-local-exclusion' -Kind Test -Action { Assert-ShadowLinkDisabled -LmsPath $lms -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs') }
+        $report.linkPreflight=Invoke-ShadowProvisionStep -Id 'lm-link-local-exclusion' -Kind Test -Action { Assert-ShadowLinkLocalUse -LmsPath $lms -LogDirectory (Join-Path $InstallRoot 'runtime/link-logs') }
         $poolPath=Join-Path $InstallRoot 'runtime/model-pool.json'
         $previousPool=$null
         if(Test-Path -LiteralPath $poolPath){

@@ -2,6 +2,19 @@
 
 [Deutsch](VALIDATION.de.md)
 
+## Mode stop with shared LM Link - package 2026.12.09.1
+
+With LM Link enabled, `lms ps` also lists instances hosted on connected peers.
+Stop, Configure reset, model-pool ownership and loaded-profile checks now ignore
+instances whose `deviceIdentifier` belongs to a listed peer other than this
+device. Missing, unlisted or own-device identifiers and collisions with local
+instance ids still block. Stop leaves LM Link unchanged unless `-DisableLmLink`
+is passed; Local startup, Configure and setup tolerate a stable enabled Link and
+block only while it is starting or stopping. `Test-StopOperatingMode.ps1` covers
+default keep, explicit disable, peer instance and unknown device;
+`Test-HybridRuntime.ps1` covers the filter and Link-state checks. Target
+acceptance: stop HybridRemote with a peer model loaded, then provision Local.
+
 ## Manifest discovery and installation paths - package 2026.11.30.4
 
 The paired main/package/usage guides distinguish Local, Remote first and Client

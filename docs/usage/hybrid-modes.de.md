@@ -36,8 +36,12 @@ oder LoKiEnte-Editorprozess die Kommandozeile, fragt die Prüfung die PID erneut
 Ist der Prozess beendet, läuft die Prüfung weiter. Ist er weiterhin nicht lesbar,
 nennt die Meldung Programmname, PID und Sitzung. Eine fehlgeschlagene Prozessabfrage
 oder unzugängliche oder beschädigte Koordinationsdaten verhindern ebenfalls den Start.
-Es werden keine Prozesse beendet, um Platz zu schaffen. Aktiviertes LM Link
-verhindert außerdem lokalen Modellstart und Configure.
+Es werden keine Prozesse beendet, um Platz zu schaffen. LM Link darf für lokalen
+Modellstart und Configure aktiviert bleiben: Lokale Ladevorgänge bleiben
+`--exact --local`, und Instanzen auf anderen verbundenen LM-Link-Peers werden
+ignoriert. Instanzen mit Gerätekennung, die keinem solchen Peer zuzuordnen sind,
+blockieren die Modellarbeit weiterhin. Ein noch verbindendes oder trennendes
+Link blockiert, bis es online oder offline ist.
 
 ## Installationsweg 1: Local — ein PC
 
@@ -53,7 +57,8 @@ Im Alltag zuerst Host, danach Client starten; zuerst Client, danach Host stoppen
 
 ## Installationsweg 2: HybridRemote — zuerst den GPU-Host einrichten und starten
 
-LM Link bleibt während Provisionierung und lokaler Host-Abnahme deaktiviert:
+LM Link darf während Provisionierung und lokaler Host-Abnahme aktiviert bleiben;
+Host-Modelle werden mit `--local` geladen, Instanzen anderer Peers werden ignoriert:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Provision-LoKiEnte-HybridRemote.ps1 -InstallRoot (Get-Location).Path -ModelMode Dual -ModelAction Configure -IndexingMode Off -UseRecommendedModelsBasedOnGPU -SilentMode -RunAcceptanceTest
@@ -137,7 +142,9 @@ konfigurieren/starten, Manifest neu übertragen und anschließend Client konfigu
 
 ## Vor dem Moduswechsel stoppen
 
-Schließe die verwalteten VS-Code-Fenster der aktiven Installation und beende ihre Modellarbeit:
+Schließe die verwalteten VS-Code-Fenster der aktiven Installation und beende ihre Modellarbeit.
+Das Stoppskript benötigt PowerShell 7.4 oder neuer: Starte es mit `pwsh`, nicht mit
+`powershell.exe` (Windows PowerShell 5.1).
 
 ```powershell
 pwsh -NoProfile -File D:\LoKi-HybridClient\app\Stop-LoKiEnte.ps1
@@ -147,8 +154,12 @@ pwsh -NoProfile -File D:\LoKi-HybridRemote\app\Stop-LoKiEnte.ps1
 
 Beim Verlassen von Local verwendest du denselben Befehl mit dessen Installationspfad.
 Stopp lehnt laufende verwaltete Editorfenster und fremde, beschäftigte oder ungeprüfte
-Modellinstanzen ab. Router werden über den geschützten Shutdown beendet, eigene
-Modelle gezielt entladen und bei Hybrid LM Link deaktiviert. Ein aktiver Client
+Modellinstanzen ab. Instanzen auf einem anderen verbundenen LM-Link-Peer sind keine
+Modelle dieses PCs; Stopp entlädt sie nicht und wertet sie nicht als Konflikt.
+Router werden über den geschützten Shutdown beendet und eigene Modelle gezielt
+entladen. LM Link bleibt in seinem aktuellen Zustand, weil andere LM-Studio-Nutzungen
+darauf angewiesen sein können; mit `-DisableLmLink` deaktiviert ein Hybrid-Stopp es
+zusätzlich. Ein aktiver Client
 muss vor seinem Host stoppen. Danach kannst du die andere Installation normal starten.
 Das Schließen einer Konsole reicht bei laufendem Router oder aktiver Hostreservierung
 nicht aus. Nach einem Absturz verfallen Reservierungen beendeter Prozesse; überlebende
