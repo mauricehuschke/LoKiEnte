@@ -25,6 +25,10 @@ LoKiEnte. To install and use it, start with the main README.
 - `README.md` / `README.de.md`: installation and everyday use.
 - `Quellpaket/README.md`: detailed provisioning behavior; also deployed with the package.
 - `Quellpaket/WORKFLOW.md`: user workflows; `Quellpaket/VALIDATION.md`: validation evidence and limitations.
+- [`docs/architecture/SSOT.md`](../architecture/SSOT.md): binding target
+  specification for browser operation, project workbenches, provisioning, and
+  the gradual retirement of desktop startup. It describes the target, not
+  features already accepted.
 
 Read the [technical package guide](../../Quellpaket/README.md) before changing
 provisioning or model behavior. Keep English as the default and German guides

@@ -25,6 +25,10 @@ Fork von LoKiEnte anpassen. Für Installation und Nutzung dient die Haupt-README
 - `README.md` / `README.de.md`: Installation und tägliche Nutzung.
 - `Quellpaket/README.md`: detailliertes Provisionierungsverhalten; wird mit dem Paket installiert.
 - `Quellpaket/WORKFLOW.md`: Anwenderabläufe; `Quellpaket/VALIDATION.md`: Prüfnachweise und Grenzen.
+- [`docs/architecture/SSOT.de.md`](../architecture/SSOT.de.md): verbindliche
+  Zielspezifikation für Browserbetrieb, Projektworkbenches, Provisionierung und
+  die schrittweise Ablösung des Desktopstarts. Sie beschreibt das Ziel, nicht
+  bereits abgenommene Funktionen.
 
 Lies vor Änderungen an Provisionierung oder Modellverhalten die
 [technische Paketanleitung](../../Quellpaket/README.de.md). Englisch bleibt der
