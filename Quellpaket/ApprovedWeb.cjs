@@ -3,12 +3,9 @@ const dns = require('node:dns/promises');
 const https = require('node:https');
 const net = require('node:net');
 const {createHash} = require('node:crypto');
-const {execFile} = require('node:child_process');
-const {promisify} = require('node:util');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {parseSettings} = require('./vscode-startup/acceptance-configuration.cjs');
-const execute = promisify(execFile);
 
 function pageURL(value) {
     if (typeof value !== 'string' || value.length > 2048 || !/^https:\/\/[!-~]+$/.test(value) ||
@@ -80,12 +77,9 @@ function userTurn(transcript, session, message) {
     return parts[0].text;
 }
 
-async function exportSession(binary, session, cwd, signal) {
-    if (!/^ses_[a-zA-Z0-9]{1,80}$/.test(session)) throw new Error('Missing Kilo session identifier.');
-    try {
-        const {stdout} = await execute(binary, ['export',session], {cwd, signal, windowsHide:true, timeout:15000, maxBuffer:16*1024*1024});
-        return JSON.parse(stdout);
-    } catch { throw new Error('The current Kilo transcript is unavailable. Web access denied.'); }
+async function exportSession(...args) {
+    const tools = await import('./KiloWorkflowTools.mjs');
+    return tools.exportSession(...args);
 }
 
 const reserved = new net.BlockList();

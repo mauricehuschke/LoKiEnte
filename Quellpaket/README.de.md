@@ -6,7 +6,7 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.12.09.2 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.12.11.1 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 **Direkt zu** [Betriebsarten](#betriebsarten) · [Einrichtung und Audit](#1-start-in-wenigen-schritten) · [Abnahme](#installierte-toolkette-prüfen) · [Updates und Fehlersuche](#10-wiederholung-updates-und-typische-stopps) · [Dateiaufbau](#11-dateiaufbau-und-sicherung)
 
@@ -891,12 +891,9 @@ vermeiden wir dort zusätzliche Modellwechsel nur für Titel oder Zusammenfassun
 
 Bei installiertem optionalen FAST-Profil kommen die lesenden Rollen `shadow-fast-chat` und `shadow-fast-explorer` hinzu. Sie erhalten keine abschließende Review- oder Validierungsverantwortung.
 
-Die normalen Feature-, Bugfix- und Refactor-Aufgaben verwenden Coder High.
-Die zusätzlich angebotenen VS-Code-Aufgaben mit `(Coder Fast)` verwenden
-Coder Fast für die Implementierungs-, Frontend- und Backendrollen. Planung,
-separater Review, Validierung und die ausdrücklich konfigurierten Checks bleiben
-verpflichtend. Die Modellauswahl im freien Chat ändert die Modellwahl des
-separaten Aufgabenablaufs nicht.
+Startet ein Kilo-Chat mit `loki_start` einen Auftrag, speichert LoKiEnte die Modellauswahl dieses Chatbeitrags. Implementierung, Frontend und Backend verwenden das ausgewählte Modell bis zum Abschluss, auch in Korrekturrunden. Der Aufgabenstatus zeigt das Implementierungsmodell an. Planung, unabhängiger Review und Validierung verwenden ihre konfigurierten Rollenmodelle. LM Studio kann deshalb während dieser Phasen ein anderes Modell laden.
+
+Aufgaben aus dem VS-Code-Aufgabenmenü verwenden die konfigurierten Implementierungsrollen (standardmäßig Coder High). Aufgaben mit `(Coder Fast)` wählen für die Implementierung Coder Fast.
 
 Frühere `coder`-Auswahlen werden beim nächsten Setup als Vorschlag für
 `coder-high` übernommen; das bisherige `fast` kann als Ausgangsvorschlag für

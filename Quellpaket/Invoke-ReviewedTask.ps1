@@ -15,6 +15,7 @@ param(
     [string]$ChecksFile,
     [ValidateSet('Auto','Feature','Bugfix','Refactor','Review','Architecture')][string]$Workflow='Feature',
     [ValidateSet('High','Fast')][string]$CoderProfile='High',
+    [ValidatePattern('^[a-z][a-z0-9-]{0,63}$')][string]$ChatModelAlias,
     [ValidateRange(0,3)][int]$MaxCorrectionRounds=1,
     [ValidateRange(60,14400)][int]$AgentTimeoutSeconds=3600,
     [ValidateRange(5000,200000)][int]$MaxDiffCharacters=50000,
@@ -230,12 +231,19 @@ try {
     }
     if(-not(Test-Path -LiteralPath $KiloExecutable)){throw 'Kilo is missing. Rerun provisioning.'}
     [void](Assert-ShadowKiloEffectiveConfig -KiloExecutable $KiloExecutable -KiloArgumentPrefix $KiloArgumentPrefix -InstallRoot $InstallRoot -Config $baseConfig -WorkingDirectory $ProjectPath)
+    if($ChatModelAlias){
+        if($ChatModelAlias -cnotin $baseConfig.provider.lmstudio.models.Keys){throw "The selected chat model is no longer provisioned: $ChatModelAlias"}
+        foreach($role in @('shadow-implementer','shadow-frontend','shadow-backend')){
+            $baseConfig.agent[$role].model="lmstudio/$ChatModelAlias"
+        }
+        $receipt.chat_model_alias=$ChatModelAlias
+    }else{
+        Set-ShadowImplementationModel -Config $baseConfig -CoderProfile $CoderProfile
+    }
     $receipt.requested_role_models=[ordered]@{}
     foreach($role in $baseConfig.agent.Keys){if($role -clike 'shadow-*'){$receipt.requested_role_models[$role]=[string]$baseConfig.agent[$role].model}}
-    if($CoderProfile -ceq 'Fast'){
-        foreach($role in @('shadow-implementer','shadow-frontend','shadow-backend')){$receipt.requested_role_models[$role]='lmstudio/coder-fast'}
-    }
-    $receipt.coder_profile=$CoderProfile;$receipt.model_catalog=$baseConfig.provider.lmstudio.models
+    $receipt.coder_profile=switch ($ChatModelAlias) {'coder-fast' {'Fast'} 'coder-high' {'High'} default {if($ChatModelAlias){$ChatModelAlias}else{$CoderProfile}}}
+    $receipt.model_catalog=$baseConfig.provider.lmstudio.models
     $receipt.initial_fingerprint=$initial.Fingerprint;$receipt.initial_head=$initial.Head;$receipt.source_scope=$initial.Scope
     $receipt.initial_dirty= -not [string]::IsNullOrEmpty($initial.Status)
     Write-ShadowUtf8File -Path (Join-Path $runRoot 'task.md') -Text $task
@@ -390,7 +398,6 @@ try {
             Assert-ShadowTestFilesFrozen -ProjectPath $ProjectPath -Hashes $frozen
             $null=Get-ShadowWritePaths -Policy $checkConfig -ProjectPath $ProjectPath
             $editingConfig=New-ScopedConfig -Roles @('shadow-implementer','shadow-frontend','shadow-backend') -Paths $writePaths
-            Set-ShadowImplementationModel -Config $editingConfig -CoderProfile $CoderProfile
             $editingConfig.agent.'shadow-implementer'.permission.task=[ordered]@{'*'='deny';'shadow-explorer'='allow';'shadow-architect'='allow';'shadow-frontend'='allow';'shadow-backend'='allow'}
             $beforeEdit=Get-ShadowSourceFingerprint $ProjectPath;$beforeFiles=Get-ShadowDirtyFiles $ProjectPath
             $prompt="Workflow: $Workflow`nTASK:`n$task`nPLAN:`n$($planning.summary)`nFIXED CRITERIA:`n$criteriaText`nTEST PLAN:`n$testPlanText`nBASELINE:`n$baselineEvidence`nFEEDBACK:`n$feedback`nAUTHORIZED PRODUCTION FILES:`n$($writePaths -join "`n")`nImplement the bounded change. Tests are independently reviewed and frozen: never alter them or fabricate test results. If a test must change, stop and request a new test-author/review run. Preserve user work. Delegate frontend/backend sequentially as needed. No shell, commits, deployments or live services."

@@ -32,7 +32,8 @@ try{
     $fakeSource=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.StringConstantExpressionAst] -and $node.Value.StartsWith("import fs from 'node:fs';") -and $node.Value.Contains('SHADOW_TEST_MODE')},$true))
     if($fakeSource.Count -ne 1){throw 'Expected exactly one shared synthetic Kilo fixture'}
     $fake=Join-Path $fixture 'fake-kilo.mjs'
-    [IO.File]::WriteAllText($fake,$fakeSource[0].Value)
+    $exportFixture=([Uri](Join-Path $PSScriptRoot 'fixture-kilo-model-export.mjs')).AbsoluteUri
+    [IO.File]::WriteAllText($fake,"if(process.argv[2]==='export'){await import('$exportFixture');process.exit(0)}`n"+$fakeSource[0].Value)
     $checks=Join-Path $state 'checks.json'
     [IO.File]::WriteAllText($checks,'{"schemaVersion":2,"checks":[],"writePaths":[],"testWritePaths":[],"acceptanceCriteria":[],"changeTypes":[],"regressionCheck":"","custom":"preserve me"}')
     [IO.File]::WriteAllText((Join-Path $install 'workspaces.json'),(ConvertTo-Json -InputObject @(@{project=$project;checks=$checks}) -Depth 6))

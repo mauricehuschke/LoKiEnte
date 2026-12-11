@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { createWorkflowTools, inside, managedPath, stateView, TERMINAL_STATES } from '../KiloWorkflowTools.mjs';
+import { createWorkflowTools, inside, managedPath, selectedChatModel, stateView, TERMINAL_STATES } from '../KiloWorkflowTools.mjs';
 import { runJob } from '../WorkflowJob.mjs';
 
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,7 +16,8 @@ const root = path.join(fixture, 'install with spaces');
 const project = path.join(fixture, 'project with spaces');
 const secondProject = path.join(fixture, 'second project');
 const calls = [];
-const context = { directory: project, sessionID: 'fixture-session', abort: new AbortController().signal, ask: async input => { calls.push(input.permission); } };
+const context = { directory: project, sessionID: 'ses_fixture', messageID: 'msg_answer', abort: new AbortController().signal, ask: async input => { calls.push(input.permission); } };
+delete process.env.LOKIENTE_ET_KILO;
 let passed = 0;
 const started = [];
 let tools;
@@ -44,7 +45,7 @@ async function test(name, body) {
 }
 
 const fakeRunner = String.raw`
-param([switch]$AutoPrepare,[string]$Workflow,[string]$InstallRoot,[string]$ProjectPath,[string]$TaskFile,[string]$ChecksFile,[string]$ProgressFile,[string]$RequestId)
+param([switch]$AutoPrepare,[string]$Workflow,[string]$InstallRoot,[string]$ProjectPath,[string]$TaskFile,[string]$ChecksFile,[string]$ProgressFile,[string]$RequestId,[string]$ChatModelAlias)
 $ErrorActionPreference='Stop'
 $task=(Get-Content -LiteralPath $TaskFile -Raw).Trim()
 $run=Join-Path $InstallRoot "runs/$RequestId"
@@ -52,7 +53,7 @@ New-Item -ItemType Directory -Path $run -Force | Out-Null
 function Event([string]$phase,[string]$role,[string]$state,[string]$message) {
     @{time=[DateTime]::UtcNow.ToString('o');phase=$phase;role=$role;model='fixture/local';state=$state;message=$message;sessionId='fixture-child';tool='read';runPath=$run} | ConvertTo-Json -Compress | Add-Content -LiteralPath $ProgressFile -Encoding utf8
 }
-if (-not $AutoPrepare -or $Workflow -ne 'Auto' -or -not (Test-Path -LiteralPath $ChecksFile)) { throw 'Missing binding' }
+if (-not $AutoPrepare -or $Workflow -ne 'Auto' -or $ChatModelAlias -cne 'coder-fast' -or -not (Test-Path -LiteralPath $ChecksFile)) { throw 'Missing binding' }
 Event 'prepare' 'shadow-planner' 'running' 'Preparing acceptance criteria'
 Start-Sleep -Milliseconds 400
 if ($task -eq 'cancel') {
@@ -96,8 +97,21 @@ try {
   await fs.writeFile(firstChecks, '{}'); await fs.writeFile(secondChecks, '{}');
   const registrations = [{ project, checks: firstChecks }, { project: secondProject, checks: secondChecks }];
   await fs.writeFile(path.join(root, 'workspaces.json'), JSON.stringify(registrations));
-  await fs.writeFile(path.join(root, 'toolchain.json'), JSON.stringify({ nodeExecutable: process.execPath, powerShellExecutable: powerShell.stdout.trim() }));
+  await fs.writeFile(path.join(root, 'toolchain.json'), JSON.stringify({ nodeExecutable: process.execPath, powerShellExecutable: powerShell.stdout.trim(),
+    kiloExecutable: process.execPath, kiloArgumentPrefix: [path.join(source, 'tests', 'fixture-kilo-model-export.mjs')] }));
   tools = createWorkflowTools({ installRoot: root, pollMilliseconds: 100 });
+
+  await test('model choice belongs to the originating chat turn', async () => {
+    const user = {id:'u', sessionID:context.sessionID, role:'user'};
+    const assistant = {id:context.messageID, parentID:'u', sessionID:context.sessionID, role:'assistant', providerID:'lmstudio', modelID:'coder-high'};
+    const transcript = {info:{id:context.sessionID}, messages:[{info:user}, {info:assistant}, {info:{...user,id:'later'}}]};
+    assert.equal(selectedChatModel(transcript, context), 'coder-high');
+    user.model = {providerID:'lmstudio', modelID:'coder-fast'};
+    assert.equal(selectedChatModel(transcript, context), 'coder-fast');
+    assert.throws(() => selectedChatModel(transcript, {...context,messageID:'other'}), /turn/);
+    user.model.providerID = 'other';
+    assert.throws(() => selectedChatModel(transcript, context), /LM Studio/);
+  });
 
   await test('permission and child guards, fixed tool argument surface', async () => {
     assert.deepEqual(Object.keys(tools.startTool.args), ['task']);

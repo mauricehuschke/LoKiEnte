@@ -101,6 +101,7 @@ export function stateView(state, request, now = Date.now()) {
 
 export function renderStatus(state, request) {
   const lines = [`## LoKiEnte: ${cell(state.status)}`, '', `Task: \`${request.runId}\``, `Project: ${cell(request.project)}`, ''];
+  if (request.chatModelAlias) lines.push(`Implementation model: lmstudio/${cell(request.chatModelAlias)}`, '');
   const phases = new Map();
   for (const event of state.phaseSummary ?? state.events ?? []) {
     const key = `${event.phase ?? 'Workflow'}\0${event.role ?? ''}`;
@@ -135,6 +136,40 @@ async function toolchain(root) {
   return chain;
 }
 
+export async function exportSession(binary, session, cwd, signal, prefix = []) {
+  if (!/^ses_[a-zA-Z0-9]{1,80}$/.test(session)) throw new Error('Missing Kilo session identifier.');
+  try {
+    const { stdout } = await promisify(execFile)(binary, [...prefix, 'export', session],
+      { cwd, signal, windowsHide: true, timeout: 15000, maxBuffer: 16 * 1024 * 1024 });
+    return JSON.parse(stdout);
+  } catch {
+    throw new Error('The current Kilo transcript is unavailable.');
+  }
+}
+
+export function selectedChatModel(transcript, context) {
+  const { sessionID, messageID } = context;
+  if (!sessionID || !messageID || transcript?.info?.id !== sessionID || !Array.isArray(transcript.messages))
+    throw new Error('Cannot identify the Kilo turn starting this workflow.');
+  const messages = transcript.messages;
+  const assistant = messages.find(m => m.info?.id === messageID)?.info;
+  const parent = messages.find(m => m.info?.id === assistant?.parentID)?.info;
+  if (assistant?.role !== 'assistant' || parent?.role !== 'user' ||
+      assistant.sessionID !== sessionID || parent.sessionID !== sessionID)
+    throw new Error('Cannot identify the Kilo turn starting this workflow.');
+  const model = parent.model ?? assistant;
+  if (model.providerID !== 'lmstudio' || typeof model.modelID !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(model.modelID))
+    throw new Error('Select a provisioned LM Studio model before starting a LoKiEnte workflow.');
+  return model.modelID;
+}
+
+async function readChatTranscript(context, chain) {
+  const bundled = process.env.LOKIENTE_ET_KILO;
+  const binary = bundled || chain.kiloExecutable;
+  if (!path.isAbsolute(binary || '')) throw new Error('Cannot locate the managed Kilo executable.');
+  return exportSession(binary, context.sessionID, context.directory, context.abort, bundled ? [] : chain.kiloArgumentPrefix ?? []);
+}
+
 export function createWorkflowTools({ installRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), pollMilliseconds = 30000 } = {}) {
   if (!Number.isInteger(pollMilliseconds) || pollMilliseconds < 0 || pollMilliseconds > 30000) throw new Error('Invalid status timeout.');
   async function bind(context) {
@@ -156,6 +191,7 @@ export function createWorkflowTools({ installRoot = path.resolve(path.dirname(fi
       if (typeof task !== 'string' || !task.trim() || task.length > 20000) throw new Error('Task must contain 1 to 20000 characters.');
       const { root, entry } = await bind(context);
       const chain = await toolchain(root);
+      const chatModelAlias = selectedChatModel(await readChatTranscript(context, chain), context);
       const worker = await managedPath(root, path.join(root, 'app', 'WorkflowJob.mjs'));
       await managedPath(root, path.join(root, 'app', 'Invoke-ReviewedTask.ps1'));
       const jobs = await managedPath(root, path.join(root, 'workflow-jobs'), { missing: true });
@@ -169,7 +205,7 @@ export function createWorkflowTools({ installRoot = path.resolve(path.dirname(fi
         const owner = await readJson(lock);
         throw new Error(`A LoKiEnte task is already registered for this project: ${owner.runId}. Check its status; do not start a parallel run.`);
       }
-      const request = { schemaVersion: 1, runId, ...entry, createdUtc: new Date().toISOString(), parentSessionId: typeof context.sessionID === 'string' ? context.sessionID : null };
+      const request = { schemaVersion: 1, runId, ...entry, createdUtc: new Date().toISOString(), parentSessionId: context.sessionID, chatModelAlias };
       const job = path.join(jobs, runId);
       try {
         await fs.mkdir(job);

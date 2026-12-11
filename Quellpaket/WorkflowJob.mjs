@@ -121,6 +121,11 @@ export async function runJob(root, runId) {
     const taskFile = await managedPath(root, path.join(paths.job, 'task.md'));
     outHandle = await fs.open(output, 'wx'); errHandle = await fs.open(errors, 'wx');
     const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', runner, '-AutoPrepare', '-Workflow', 'Auto', '-InstallRoot', root, '-ProjectPath', entry.project, '-TaskFile', taskFile, '-ChecksFile', entry.checksFile, '-ProgressFile', eventsFile, '-RequestId', runId];
+    if (request.chatModelAlias !== undefined) {
+      if (typeof request.chatModelAlias !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(request.chatModelAlias))
+        throw new Error('Invalid chat model in workflow request.');
+      args.push('-ChatModelAlias', request.chatModelAlias);
+    }
     const env = { ...process.env };
     delete env.NODE_OPTIONS; delete env.BUN_OPTIONS; delete env.KILO_CONFIG_CONTENT;
     child = spawn(chain.powerShellExecutable, args, { cwd: entry.project, env, shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });

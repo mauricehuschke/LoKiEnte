@@ -9,7 +9,8 @@ assert.ok(root&&project&&callsFile,'Use Test-KiloWorkflowEndToEnd.ps1 to create 
 const {createWorkflowTools,TERMINAL_STATES,lockName,samePath}=await import(pathToFileURL(path.join(root,'app','KiloWorkflowTools.mjs')).href);
 const tools=createWorkflowTools({installRoot:root,pollMilliseconds:250});
 const permissions=[];
-const context={directory:project,sessionID:'e2e-parent-chat',abort:new AbortController().signal,ask:async value=>permissions.push(value.permission)};
+delete process.env.LOKIENTE_ET_KILO;
+const context={directory:project,sessionID:'ses_fixture',messageID:'msg_answer',abort:new AbortController().signal,ask:async value=>permissions.push(value.permission)};
 const readJson=async file=>JSON.parse(await fs.readFile(file,'utf8'));
 const task='Fix app.cjs so that the function returns two. Add an independent regression test, preserve all other behavior and user work.';
 let runId,state,checks=0;
@@ -36,7 +37,9 @@ try{
   const calls=(await fs.readFile(callsFile,'utf8')).trim().split(/\r?\n/).map(JSON.parse);
   const expected=['shadow-preparer','shadow-preparation-reviewer','shadow-architect','shadow-test','shadow-test-reviewer','shadow-implementer','shadow-reviewer','shadow-validator'];
   assert.deepEqual(calls.map(call=>call.role),expected);checks++;
-  assert.equal(calls.find(call=>call.role==='shadow-preparation-reviewer').model,'lmstudio/review');assert.equal(calls.find(call=>call.role==='shadow-implementer').model,'lmstudio/coder-high');checks++;
+  assert.equal(request.chatModelAlias,'coder-fast');assert.equal(receipt.coder_profile,'Fast');
+  assert.equal(calls.find(call=>call.role==='shadow-architect').model,'lmstudio/coder-high');
+  assert.equal(calls.find(call=>call.role==='shadow-preparation-reviewer').model,'lmstudio/review');assert.equal(calls.find(call=>call.role==='shadow-implementer').model,'lmstudio/coder-fast');checks++;
   const saved=await readJson(request.checksFile);
   assert.equal(saved.custom,'preserve me');assert.equal(saved.automation.owner,'LoKi task preparation v1');assert.equal(saved.acceptanceCriteria[0].id,'AC-1');assert.equal(saved.checks[0].name,'loki-node-test');checks++;
   assert.ok(samePath(saved.checks[0].arguments[0],path.join(root,'app','Run-ProjectCheck.mjs')));assert.ok(saved.checks[0].arguments.includes('tests/app.test.cjs'));assert.equal(saved.checks[0].reportFormat,'junit');checks++;

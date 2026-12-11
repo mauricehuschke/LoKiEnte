@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.12.09.2 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.12.11.1 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 **Jump to** [Operating modes](#operating-modes) · [Setup and audit](#1-getting-started) · [Acceptance](#verify-the-installed-toolchain) · [Updates and troubleshooting](#10-repeated-runs-updates-and-common-stops) · [Installation layout](#11-installation-layout-and-backup)
 
@@ -738,11 +738,9 @@ phase model to avoid an unnecessary switch for titles or summaries.
 | `shadow-validator` | Independent validation of actual evidence. |
 
 The optional `fast` chat/explorer roles remain read-only and cannot approve work.
-Ordinary Feature, Bugfix and Refactor tasks use Coder High. Additional VS Code tasks
-marked `(Coder Fast)` use Coder Fast for implementation/frontend/backend roles.
-Planning, separate review, validation and explicitly configured checks remain
-mandatory. Selecting a model in free chat does not change the separate task runner's
-model choice.
+When a Kilo chat starts a task with `loki_start`, LoKiEnte records the model selected for that chat turn. The implementation, frontend and backend roles use that model for the entire job, including correction rounds. The task status shows the implementation model. Planning, independent review and validation use their configured role models, so LM Studio may load a different model during those phases.
+
+Tasks launched from the VS Code task menu use their configured implementation roles (Coder High by default). Tasks marked `(Coder Fast)` select Coder Fast for implementation.
 
 Previous `coder` selections become suggestions for `coder-high` on the next setup;
 the old `fast` selection may seed `coder-fast`. Existing models and the embedding
