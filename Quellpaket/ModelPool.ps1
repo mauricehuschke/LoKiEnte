@@ -54,16 +54,27 @@ function Get-SmpOwner {
     if(Test-Path -LiteralPath $legacyPath){
         $legacy=Get-Content -LiteralPath $legacyPath -Raw|ConvertFrom-Json
         $smoke=Get-LrProperty $legacy 'SmokeTests'
+        $modelPath=[string](Get-LrProperty $legacy 'ModelPath')
+        $managedNames=@('shadow-local-coder')
+        if($modelPath){
+            $modelName=[IO.Path]::GetFileName($modelPath) -replace '\.gguf$',''
+            $managedNames+=New-LrInstanceName -ModelName $modelName -Scope (Get-LrInstanceScope (Join-Path $InstallRoot 'runtime'))
+        }
         if((Get-LrProperty $legacy 'SchemaVersion') -eq 1 -and (Get-LrProperty $legacy 'Status') -ceq 'Ready' -and
            (Get-LrProperty $legacy 'ReusedLoadedModel' $true) -eq $false -and
-           (Get-LrProperty $legacy 'ModelId') -ceq 'shadow-local-coder' -and (Get-LrProperty $legacy 'ModelPath') -and
+           $modelPath -and (Get-LrProperty $legacy 'ModelId') -cin $managedNames -and
            (Get-LrProperty $smoke 'Chat') -ceq 'Passed' -and (Get-LrProperty $smoke 'ToolCall') -ceq 'Passed' -and
            (Get-LrProperty $smoke 'ToolResultRoundTrip') -ceq 'Passed'){
-            $owner.Entries=@([pscustomobject]@{InstanceId='shadow-local-coder';ModelPath=[string]$legacy.ModelPath;Verified=$true;Origin='verified-v1-package'})
+            $owner.Entries=@([pscustomobject]@{InstanceId=$legacy.ModelId;ModelPath=[string]$legacy.ModelPath;Verified=$true;Origin='verified-v1-package'})
         }
     }
     Write-SmpJson -Path $path -Value $owner -InstallRoot $InstallRoot
     return $owner
+}
+
+function Get-SmpEmbeddingId {
+    param($Pool)
+    return (Get-LrProperty $Pool 'EmbeddingInstanceId' ('shadow-'+$Pool.OwnerId+'-embedding'))
 }
 
 function Save-SmpOwnership {
@@ -80,7 +91,7 @@ function Restore-SmpPendingOwnership {
     if($embeddingPending.Count -gt 1){throw 'Ambiguous pending embedding instances. No instance will be adopted.'}
     if($embeddingPending.Count){
         $entry=$embeddingPending[0]
-        if($entry.InstanceId -cne ('shadow-'+$Owner.OwnerId+'-embedding')){throw 'Unknown embedding load request. No instance will be adopted.'}
+        if($entry.InstanceId -cne (Get-SmpEmbeddingId $Pool) -and $entry.InstanceId -cne ('shadow-'+$Owner.OwnerId+'-embedding')){throw 'Unknown embedding load request. No instance will be adopted.'}
         $instances=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory)
         $matches=@($instances|Where-Object {(Get-LrProperty $_ 'identifier') -ceq $entry.InstanceId})
         if($matches.Count){
@@ -93,6 +104,10 @@ function Restore-SmpPendingOwnership {
             $entry.Verified=$true
             $entry.Origin='verified-cpu-embedding'
             Write-SmpJson -Path (Join-Path $InstallRoot 'runtime/model-ownership.json') -Value $Owner -InstallRoot $InstallRoot
+        }else{
+            # A failed load left no instance. Retire that request before issuing a new one.
+            $Owner.Entries=@($Owner.Entries|Where-Object {$_.InstanceId -cne $entry.InstanceId})
+            Write-SmpJson -Path (Join-Path $InstallRoot 'runtime/model-ownership.json') -Value $Owner -InstallRoot $InstallRoot
         }
     }
     $pending=@($Owner.Entries|Where-Object {
@@ -102,7 +117,8 @@ function Restore-SmpPendingOwnership {
     if(-not $pending.Count){return}
     $loaded=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory)
     foreach($entry in $pending){
-        if($entry.InstanceId -cnotmatch ('^shadow-'+[regex]::Escape($Owner.OwnerId)+'-(coder|coder-high|coder-fast|review|fast)$')){
+        $scope=[string](Get-LrProperty $Pool 'InstanceScope')
+        if((-not $scope -or -not $entry.InstanceId.EndsWith('--'+$scope,[StringComparison]::Ordinal)) -and $entry.InstanceId -cnotmatch ('^shadow-'+[regex]::Escape($Owner.OwnerId)+'-(coder|coder-high|coder-fast|review|fast)$')){
             throw 'Unknown pending load request. No model instance will be adopted.'
         }
         $matches=@($loaded|Where-Object { (Get-LrProperty $_ 'identifier') -ceq $entry.InstanceId })
@@ -226,7 +242,7 @@ function Get-SmpOwnedLoaded {
         }else{
             $loaded=@(Select-ShadowLocalLoaded -Loaded $loaded -LmsPath $Pool.LmsPath -LogDirectory $LogDirectory)
         }
-        $embeddingId='shadow-'+$Owner.OwnerId+'-embedding'
+        $embeddingId=Get-SmpEmbeddingId $Pool
         if(@($loaded|Where-Object {(Get-LrProperty $_ 'identifier') -ceq $embeddingId}).Count -gt 1){
             throw 'Multiple instances use the managed embedding identifier. No instance will be changed.'
         }
@@ -245,7 +261,7 @@ function Get-SmpOwnedLoaded {
             }
             if((Get-LrProperty $owned[0] 'Origin') -ceq 'verified-cpu-embedding'){
                 if((Get-LrProperty $item 'type') -cne 'embedding' -or
-                   (Get-LrProperty $item 'identifier') -cne ('shadow-'+$Owner.OwnerId+'-embedding')){
+                   (Get-LrProperty $item 'identifier') -cne (Get-SmpEmbeddingId $Pool)){
                     throw 'The managed embedding instance is not unique. It remains unchanged.'
                 }
                 continue
@@ -291,14 +307,14 @@ function Test-SmpLoadedProfile {
     param($Pool,$Profile,$Owner,[string]$LogDirectory)
     Assert-LrLoopbackListener -Port ([Uri]$Pool.BackendApiBaseUrl).Port
     $ps=@(Select-ShadowLocalLoaded -Loaded @(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory) -LmsPath $Pool.LmsPath -LogDirectory $LogDirectory)
-    if(@($ps|Where-Object {(Get-LrProperty $_ 'identifier') -ceq ('shadow-'+$Owner.OwnerId+'-embedding')}).Count -gt 1){
+    if(@($ps|Where-Object {(Get-LrProperty $_ 'identifier') -ceq (Get-SmpEmbeddingId $Pool)}).Count -gt 1){
         throw 'Multiple instances use the managed embedding identifier. No instance will be changed.'
     }
     $ps=@($ps|Where-Object {
         $item=$_
         -not @($Owner.Entries|Where-Object {
             $_.Verified -eq $true -and (Get-LrProperty $_ 'Origin') -ceq 'verified-cpu-embedding' -and
-            $_.InstanceId -ceq ('shadow-'+$Owner.OwnerId+'-embedding') -and
+            $_.InstanceId -ceq (Get-SmpEmbeddingId $Pool) -and
             $_.InstanceId -ceq (Get-LrProperty $item 'identifier') -and $_.ModelPath -ceq (Get-LrProperty $item 'path') -and
             (Get-LrProperty $item 'type') -ceq 'embedding' -and $null -eq (Get-LrProperty $item 'deviceIdentifier' '__unknown__')
         }).Count
@@ -474,7 +490,9 @@ function Configure-LocalModelPool {
         if([bool](Get-LrProperty $server 'running' $false)){$Port=[int](Get-LrProperty $server 'port' 0)}
         if($Port -lt 1024 -or $Port -eq $RouterPort){throw 'Backend and router ports must be different valid ports.'}
         $primary=if(@($definitions|Where-Object {$_.Alias -ceq 'coder'}).Count){'coder'}else{'coder-high'}
+        $scope=Get-LrInstanceScope (Join-Path $InstallRoot 'runtime')
         $pool=[pscustomobject]@{
+            InstanceScope=$scope;EmbeddingInstanceId=(New-LrInstanceName -ModelName 'Nomic-Embed-Text-v1.5-Q4_K_M' -Scope $scope)
             SchemaVersion=2;Status='Provisioning';OwnerId=$owner.OwnerId;PrimaryAlias=$primary
             BackendApiBaseUrl="http://127.0.0.1:$Port/v1";RouterApiBaseUrl="http://127.0.0.1:$RouterPort/v1"
             LmsPath=$lms;ApiTokenEnvironmentVariable=$ApiTokenEnvironmentVariable;Profiles=@()
@@ -497,7 +515,7 @@ function Configure-LocalModelPool {
                 if(-not $model){throw 'Could not locate an exact local match for the downloaded model.'}
             }
             $pool.Profiles+=@([pscustomobject]@{
-                Alias=$item.Alias;Name=$item.Name;RouteId=('shadow-'+$item.Alias);InstanceId=('shadow-'+$owner.OwnerId+'-'+$item.Alias)
+                Alias=$item.Alias;Name=$item.Name;RouteId=('shadow-'+$item.Alias);InstanceId=(New-LrInstanceName -ModelName $item.Name -Scope $scope -UsedNames @($pool.EmbeddingInstanceId;$pool.Profiles|ForEach-Object InstanceId))
                 ModelPath=[string](Get-LrProperty $model 'path');ModelKey=[string](Get-LrProperty $model 'modelKey')
                 ExpectedPath=[string]$item.Definition.ExpectedPath
                 SelectedVariant=[string](Get-LrProperty $model 'selectedVariant')
@@ -650,7 +668,7 @@ function Remove-SmpIdleEmbeddingInstance {
     # Used for rollback of a new load or an explicitly disabled owned embedding.
     # Do not use the coding-model unload helper: it deliberately excludes embeddings.
     $entries=@($Owner.Entries|Where-Object {$_.InstanceId -ceq $InstanceId -and $_.ModelPath -ceq $ModelPath -and $_.Verified -eq $true -and (Get-LrProperty $_ 'Origin') -ceq 'verified-cpu-embedding'})
-    if($InstanceId -cne ('shadow-'+$Owner.OwnerId+'-embedding') -or $entries.Count -ne 1){throw 'Cannot verify embedding rollback ownership. No instance was unloaded.'}
+    if($InstanceId -cne (Get-SmpEmbeddingId $Pool) -or $entries.Count -ne 1){throw 'Cannot verify embedding rollback ownership. No instance was unloaded.'}
     $matches=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $LogDirectory|Where-Object {(Get-LrProperty $_ 'identifier') -ceq $InstanceId})
     if(-not $matches.Count){return}
     if($matches.Count -ne 1 -or (Get-LrProperty $matches[0] 'type') -cne 'embedding' -or
@@ -683,7 +701,7 @@ function Start-ShadowEmbeddingModel {
             throw 'Embedding file does not match the verified catalog. It remains unchanged.'
         }
         $path=[string](Get-LrProperty $model 'path')
-        $id='shadow-'+$owner.OwnerId+'-embedding'
+        $id=Get-SmpEmbeddingId $Pool
         $null=@(Get-SmpOwnedLoaded -Pool $Pool -Owner $owner -LogDirectory $logs)
         $entries=@($owner.Entries|Where-Object {$_.InstanceId -ceq $id})
         if($entries.Count -gt 1 -or ($entries.Count -eq 1 -and ($entries[0].ModelPath -cne $path -or
@@ -818,7 +836,7 @@ function Initialize-ShadowEmbeddingModel {
         if(-not $_.Exception.Data['ShadowResourceFitFailure'] -and -not $_.Exception.Data['ShadowEmbeddingVerificationFailure']){throw}
         Write-Warning "Local indexing is not ready yet: $($_.Exception.Message) Model remains downloaded."
         $smoke=if($_.Exception.Data['ShadowEmbeddingSmokeTest']){[string]$_.Exception.Data['ShadowEmbeddingSmokeTest']}elseif($_.Exception.Data['ShadowEmbeddingVerificationFailure']){'Failed'}else{'NotRun'}
-        $result=[pscustomobject]@{Status='Deferred';InstanceId=('shadow-'+$Pool.OwnerId+'-embedding');ModelPath=$Definition.ExpectedPath;Dimension=768;Device='CPU';SmokeTest=$smoke;Message=$_.Exception.Message;MemoryCheck=$_.Exception.Data['ShadowEmbeddingMemoryCheck']}
+        $result=[pscustomobject]@{Status='Deferred';InstanceId=(Get-SmpEmbeddingId $Pool);ModelPath=$Definition.ExpectedPath;Dimension=768;Device='CPU';SmokeTest=$smoke;Message=$_.Exception.Message;MemoryCheck=$_.Exception.Data['ShadowEmbeddingMemoryCheck']}
     }
     # Stable content avoids a new backup on every successful launch. API errors
     # are already sanitized; no request text or authentication values are stored.

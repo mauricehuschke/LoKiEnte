@@ -200,7 +200,7 @@ function Test-ShadowOwnedClientEmbedding {
     param($Pool,$Owner,$Instance)
     if((Get-LrProperty $Pool 'OperatingMode') -cne 'HybridClient' -or (Get-LrProperty $Instance 'type') -cne 'embedding' -or
        $null -ne (Get-LrProperty $Instance 'deviceIdentifier' '__unknown__') -or
-       (Get-LrProperty $Instance 'identifier') -cne ('shadow-'+$Owner.OwnerId+'-embedding')){return $false}
+       (Get-LrProperty $Instance 'identifier') -cne (Get-SmpEmbeddingId $Pool)){return $false}
     return (@($Owner.Entries|Where-Object {$_.InstanceId -ceq $Instance.identifier -and $_.ModelPath -ceq $Instance.path -and $_.Verified -eq $true -and $_.Origin -ceq 'verified-cpu-embedding' -and $_.GpuOffload -ceq 'off'}).Count -eq 1)
 }
 
@@ -257,7 +257,9 @@ function Configure-ShadowHybridClient {
     param([string]$InstallRoot,[string]$LmsPath,[string]$ManifestPath,[string]$DeviceIdentifier,[int]$Port,[int]$RouterPort,[string]$ApiTokenEnvironmentVariable)
     $manifest=Read-ShadowHybridManifest -Path $ManifestPath -DeviceIdentifier $DeviceIdentifier
     $owner=Get-SmpOwner -InstallRoot $InstallRoot
+    $scope=Get-LrInstanceScope (Join-Path $InstallRoot 'runtime')
     $pool=[pscustomobject]@{
+        InstanceScope=$scope;EmbeddingInstanceId=(New-LrInstanceName -ModelName 'Nomic-Embed-Text-v1.5-Q4_K_M' -Scope $scope)
         SchemaVersion=2;Status='Provisioning';OwnerId=$owner.OwnerId;PrimaryAlias=$manifest.primaryAlias;OperatingMode='HybridClient'
         RemoteDeviceIdentifier=$DeviceIdentifier;HostInstallationId=$manifest.installationId;VerificationStatus='Pending'
         BackendApiBaseUrl="http://127.0.0.1:$Port/v1";RouterApiBaseUrl="http://127.0.0.1:$RouterPort/v1"
@@ -266,7 +268,7 @@ function Configure-ShadowHybridClient {
     foreach($profile in $manifest.profiles){
         $copy=$profile|ConvertTo-Json -Depth 10|ConvertFrom-Json
         $copy|Add-Member -NotePropertyName RouteId -NotePropertyValue ('shadow-'+$copy.Alias)
-        $copy|Add-Member -NotePropertyName InstanceId -NotePropertyValue ('shadow-'+$owner.OwnerId+'-'+$copy.Alias)
+        $copy|Add-Member -NotePropertyName InstanceId -NotePropertyValue (New-LrInstanceName -ModelName (Get-LrProperty $copy 'Name' ([IO.Path]::GetFileNameWithoutExtension($copy.ModelPath))) -Scope $scope -UsedNames @($pool.EmbeddingInstanceId;$pool.Profiles|ForEach-Object InstanceId))
         $copy|Add-Member -NotePropertyName Parallel -NotePropertyValue 1
         $copy|Add-Member -NotePropertyName Estimate -NotePropertyValue $null
         $copy.VerificationState='Pending';$copy.SmokeTests=$null

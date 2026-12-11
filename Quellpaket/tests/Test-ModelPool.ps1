@@ -131,7 +131,9 @@ try {
     Assert-Pool ($again.Profiles.Count -eq 4 -and $script:downloadCalls -eq 3) 'Optional fast profile reuses the already downloaded model'
     Assert-Pool ($again.Profiles[0].InstanceId -ceq $pool.Profiles[0].InstanceId) 'Repeat provisioning preserves ownership and IDs'
     $embeddingOwner=Get-SmpOwner $root
-    $embeddingId='shadow-'+$embeddingOwner.OwnerId+'-embedding'
+    Assert-Pool ($again.Profiles[1].InstanceId -like 'Qwen3.5-9B-Q4_K_M--via-*' -and
+        $again.Profiles[3].InstanceId -like 'Qwen3.5-9B-Q4_K_M-instance-2--via-*') 'Duplicate model selections keep readable, role-free, distinct LM Studio identifiers'
+    $embeddingId=$again.EmbeddingInstanceId
     $embeddingOwner.Entries+=@([pscustomobject]@{InstanceId=$embeddingId;ModelPath='embedding.gguf';Verified=$true;Origin='verified-cpu-embedding'})
     Write-SmpJson -Path (Join-Path $root 'runtime/model-ownership.json') -Value $embeddingOwner -InstallRoot $root
     $script:loaded+=@([pscustomobject]@{type='embedding';identifier=$embeddingId;path='embedding.gguf';deviceIdentifier=$null;status='processing';queued=0;contextLength=2048})

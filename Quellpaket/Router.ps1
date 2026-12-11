@@ -178,6 +178,7 @@ function Get-ShadowRoutingDigest {
     foreach($name in @('SchemaVersion','OwnerId','PrimaryAlias','BackendApiBaseUrl','RouterApiBaseUrl','LmsPath','ApiTokenEnvironmentVariable','AllowPartialGpuOffload','AllowUnfitAttempt','OperatingMode','RemoteDeviceIdentifier','HostInstallationId')){
         $contract[$name]=Get-LrProperty $Pool $name
     }
+    if(Get-LrProperty $Pool 'EmbeddingInstanceId'){$contract.EmbeddingInstanceId=$Pool.EmbeddingInstanceId}
     $contract.Profiles=@(foreach($profile in $Pool.Profiles){
         $entry=[ordered]@{}
         foreach($name in @('Alias','RouteId','InstanceId','ModelPath','ModelKey','ExpectedPath','SelectedVariant','ContextLength','OutputLimit','Parallel')){

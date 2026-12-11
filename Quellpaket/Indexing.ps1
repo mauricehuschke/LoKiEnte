@@ -39,7 +39,7 @@ function Stop-ShadowEmbeddingModel {
         $logs=Join-Path $InstallRoot 'runtime/pool-logs'
         Ensure-SmpServer -Pool $Pool -LogDirectory $logs
         Restore-SmpPendingOwnership -InstallRoot $InstallRoot -Pool $Pool -Owner $owner -LogDirectory $logs
-        $id='shadow-'+$owner.OwnerId+'-embedding'
+        $id=Get-SmpEmbeddingId $Pool
         $loaded=@(Invoke-LrJson -LmsPath $Pool.LmsPath -Arguments @('ps','--json') -LogDirectory $logs|Where-Object {(Get-LrProperty $_ 'identifier') -ceq $id})
         if(-not $loaded.Count){return}
         $entries=@($owner.Entries|Where-Object {$_.InstanceId -ceq $id})

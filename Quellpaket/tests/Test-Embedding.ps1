@@ -24,6 +24,7 @@ function Invoke-RestMethod {
 $definition=Get-ShadowEmbeddingDefinition
 $pool=[pscustomobject]@{
     SchemaVersion=2;Status='Ready';OwnerId=('a'*24);PrimaryAlias='coder';LmsPath='fixture'
+    EmbeddingInstanceId='Nomic-Embed-Text-v1.5-Q4_K_M--via-TestPC-2026-12-11_12-00-00.001'
     BackendApiBaseUrl='http://127.0.0.1:1234/v1';RouterApiBaseUrl='http://127.0.0.1:1235/v1'
     ApiTokenEnvironmentVariable='';Profiles=@(
         [pscustomobject]@{Alias='coder';RouteId='shadow-coder';InstanceId='coder-id';ModelPath='coder.gguf';ContextLength=32768;OutputLimit=8192},
@@ -72,7 +73,7 @@ function Invoke-LrNative {
 function Invoke-LrApi {
     param($Uri,$Headers,$Method,$Body,$TimeoutSeconds)
     if($Uri -ceq 'http://127.0.0.1:1234/api/v1/models/unload'){
-        if($Body.instance_id -cne ('shadow-'+$pool.OwnerId+'-embedding')){throw 'Attempted to unload a coding or foreign model'}
+        if($Body.instance_id -cne $pool.EmbeddingInstanceId){throw 'Attempted to unload a coding or foreign model'}
         $script:loaded=@($script:loaded|Where-Object {$_.identifier -cne $Body.instance_id})
         $script:unloads++
         return [pscustomobject]@{instance_id=$Body.instance_id}

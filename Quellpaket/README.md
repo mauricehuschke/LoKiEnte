@@ -2,7 +2,7 @@
 
 [Deutsch](README.de.md)
 
-Version: 2026.12.11.1 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
+Version: 2026.12.11.2 · Target: Windows x64 (PC, workstation or suitable VM) · Default language: English
 
 **Jump to** [Operating modes](#operating-modes) · [Setup and audit](#1-getting-started) · [Acceptance](#verify-the-installed-toolchain) · [Updates and troubleshooting](#10-repeated-runs-updates-and-common-stops) · [Installation layout](#11-installation-layout-and-backup)
 
@@ -680,7 +680,9 @@ Nanbeige is a text model for multi-step coding and tool use. Inkling accepts tex
 
 The downloader fetches the pinned Q4_K_M file and, for Inkling, the matching BF16 projector. Interrupted transfers resume. Setup checks the byte count and SHA-256 before copying the files to LM Studio. To check the published hashes and read four bytes from each actual download URL, run `pwsh -NoProfile -File .\app\tests\Test-CatalogDownloadSources.ps1` from the installation directory. [Nanbeige GGUF files](https://huggingface.co/axteam/Nanbeige4.3-33B-GGUF/tree/4557e3ac7894d484773c776f4c6d1a85918441ee) · [Inkling GGUF files](https://huggingface.co/lmstudio-community/Inkling-2-Mini-GGUF/tree/23c938b028945d4b0fa9f71fb603b5cd1a683e71)
 
-Visible model names use `CODER HIGH`, `CODER FAST`, `REVIEW` and optional `FAST`.
+LM Studio and LM Link show the model name and quantization followed by the requesting PC and the UTC creation time of its runtime directory. A second profile for the same name gets an instance number. To apply the labels to an existing pool, stop the active mode and provision with `-ModelAction Configure`. In hybrid mode stop the client first, update the host, then configure the client with the current host manifest.
+
+In Kilo, visible model names use `CODER HIGH`, `CODER FAST`, `REVIEW` and optional `FAST`.
 The `lmstudio/*` and `shadow-router` aliases resolve only to controlled local
 instance IDs, not arbitrary remote model names. Before each request, the controller
 checks actual state. It unloads only an owned matching ID/file while idle; foreign

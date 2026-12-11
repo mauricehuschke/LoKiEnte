@@ -35,13 +35,14 @@ function Invoke-LrNative {param($FilePath,$Arguments,$LogDirectory,$TimeoutSecon
 try{
     Initialize-ShadowOperatingMode -InstallRoot $root -Mode HybridClient
     $profiles=@('coder','review')|ForEach-Object {
-        [pscustomobject]@{Alias=$_;Name=$_;ModelPath="test/$_/model.gguf";ModelKey="test/$_";ExpectedPath="test/$_/model.gguf";SelectedVariant='';ContextLength=8192;OutputLimit=2048;Interleaved='reasoning_content';GpuOffload='max';VerificationState='Verified';SmokeTests=@{Chat='Passed';ToolCall='Passed';ToolResultRoundTrip='Passed'}}
+        [pscustomobject]@{Alias=$_;Name="Example 7B Q4_K_M";ModelPath="test/$_/model.gguf";ModelKey="test/$_";ExpectedPath="test/$_/model.gguf";SelectedVariant='';ContextLength=8192;OutputLimit=2048;Interleaved='reasoning_content';GpuOffload='max';VerificationState='Verified';SmokeTests=@{Chat='Passed';ToolCall='Passed';ToolResultRoundTrip='Passed'}}
     }
     $manifest=@{schema=1;kind='lokiente-hybrid-host';mode='HybridRemote';deviceIdentifier='host-device';installationId=('a'*32);primaryAlias='coder';profiles=@($profiles)}
     $path=Join-Path $root 'host.json';[IO.File]::WriteAllText($path,($manifest|ConvertTo-Json -Depth 12))
     $script:catalog=@($profiles|ForEach-Object {[pscustomobject]@{path=$_.ModelPath;modelKey=$_.ModelKey;deviceIdentifier='host-device';type='llm';selectedVariant=''}})
     $pool=Configure-ShadowHybridClient -InstallRoot $root -LmsPath synthetic -ManifestPath $path -DeviceIdentifier host-device -Port 1234 -RouterPort 1235 -ApiTokenEnvironmentVariable ''
     Assert-Hybrid ($pool.Status -ceq 'Ready' -and $pool.VerificationStatus -ceq 'Verified' -and $script:inferences -eq 2) 'Each host role must pass real orchestration of chat/tool/round-trip checks before Ready.'
+    Assert-Hybrid ($pool.Profiles[0].InstanceId -like 'Example-7B-Q4_K_M--via-*' -and $pool.Profiles[1].InstanceId -like 'Example-7B-Q4_K_M-instance-2--via-*') 'LM Link names identify the model independently of the Kilo role.'
     $result=Switch-ShadowLocalModel -InstallRoot $root -Alias review
     Assert-Hybrid ($result.DeviceIdentifier -ceq 'host-device' -and $result.Alias -ceq 'review' -and $script:loaded.Count -eq 1) 'The existing controller entry must dispatch HybridClient roles to the bound device and unload only its own prior role.'
     $before=$script:loads
@@ -80,7 +81,7 @@ try{
     $script:link.status='stopping'
     Assert-HybridFailure {Assert-ShadowLinkLocalUse -LmsPath synthetic -LogDirectory $root} 'still connecting or disconnecting'
     $script:link.status='online'
-    $hostPool=[pscustomobject]@{LmsPath='synthetic';OperatingMode='HybridRemote'}
+    $hostPool=[pscustomobject]@{LmsPath='synthetic';OperatingMode='HybridRemote';OwnerId='hostowner'}
     $hostOwner=[pscustomobject]@{OwnerId='hostowner';Entries=@([pscustomobject]@{InstanceId='shadow-hostowner-coder';ModelPath='host/coder.gguf';Verified=$true;Origin='verified-explicit-load'})}
     $peerInstance=[pscustomobject]@{identifier='qwen3.5-9b';path='peer/model.gguf';deviceIdentifier='peer-device';status='idle';queued=0}
     $ownedInstance=[pscustomobject]@{identifier='shadow-hostowner-coder';path='host/coder.gguf';deviceIdentifier=$null;status='idle';queued=0}

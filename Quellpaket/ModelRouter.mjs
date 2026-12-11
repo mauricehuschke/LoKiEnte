@@ -77,7 +77,10 @@ async function readBody(req) {
 export function createModelRouter({config,configDigest,switchModel,token='',controlToken='',requestTimeoutMs=1800000,maxQueued=8,log=()=>{}}) {
   const {backend,profiles}=validatePool(config);
   if(typeof switchModel!=='function')throw new Error('A model switch controller is required.');
-  const embeddingId=/^[a-f0-9]{24}$/.test(config.OwnerId||'')?`shadow-${config.OwnerId}-embedding`:null;
+  const embeddingId=/^[a-f0-9]{24}$/.test(config.OwnerId||'')?(config.EmbeddingInstanceId ?? `shadow-${config.OwnerId}-embedding`):null;
+  if(config.EmbeddingInstanceId !== undefined && (!/^Nomic-Embed-Text-v1\.5-Q4_K_M--via-[A-Za-z0-9._-]+$/.test(embeddingId) ||
+      config.Profiles.some(profile => profile.InstanceId === embeddingId)))
+    throw new Error('Invalid or ambiguous managed embedding identifier.');
   let busy=false,activeAlias=null,shuttingDown=false,fatal=null;
   let currentRequest=null,lastError=null;
   let embeddingRequests=0;

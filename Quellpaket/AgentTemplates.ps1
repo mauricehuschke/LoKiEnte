@@ -234,7 +234,7 @@ function New-ShadowAgentConfiguration {
         $embeddingApi=[Uri]$EmbeddingApiBaseUrl
         if(-not $embeddingApi.IsLoopback -or $embeddingApi.Scheme -cne 'http' -or
            $embeddingApi.AbsolutePath.TrimEnd('/') -cne '/v1' -or $embeddingApi.UserInfo -or $embeddingApi.Query -or $embeddingApi.Fragment -or
-           $EmbeddingModelId -cnotmatch '^shadow-[a-f0-9]{24}-embedding$'){
+           $EmbeddingModelId -cnotmatch '^(?:shadow-[a-f0-9]{24}-embedding|Nomic-Embed-Text-v1\.5-Q4_K_M--via-[A-Za-z0-9._-]+)$'){
             throw 'Embedding indexing requires the explicitly managed local loopback model and endpoint.'
         }
     }

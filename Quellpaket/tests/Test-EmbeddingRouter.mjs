@@ -11,7 +11,7 @@ function result(body){
   const input=typeof body.input==='string'?[body.input]:body.input;
   return {data:input.map((_,index)=>({index,embedding:body.encoding_format==='float'?vector:encoded.toString('base64')}))};
 }
-async function fixture(t,{handler,token='',timeout=5000,controller}={}){
+async function fixture(t,{handler,token='',timeout=5000,controller,embeddingId}={}){
   const received=[],logs=[];let switches=0;
   const backend=http.createServer(async(req,res)=>{
     let text='';for await(const part of req)text+=part;
@@ -23,7 +23,7 @@ async function fixture(t,{handler,token='',timeout=5000,controller}={}){
     res.end(JSON.stringify(req.url==='/v1/embeddings'?result(body):{choices:[{message:{content:'ok'}}]}));
   });
   backend.listen(0,'127.0.0.1');await once(backend,'listening');
-  const config={SchemaVersion:2,Status:'Ready',OwnerId:owner,BackendApiBaseUrl:`http://127.0.0.1:${backend.address().port}/v1`,
+  const config={SchemaVersion:2,Status:'Ready',OwnerId:owner,EmbeddingInstanceId:embeddingId,BackendApiBaseUrl:`http://127.0.0.1:${backend.address().port}/v1`,
     Profiles:['coder','review'].map(alias=>({Alias:alias,RouteId:`shadow-${alias}`,InstanceId:`owned-${alias}`,ContextLength:8192,OutputLimit:1024,SmokeTests:{Chat:'Passed',ToolCall:'Passed',ToolResultRoundTrip:'Passed'}}))};
   const router=createModelRouter({config,configDigest:'fixture',token,controlToken:'test-control',requestTimeoutMs:timeout,
     log:event=>logs.push(event),switchModel:async profile=>{switches++;await controller?.();return {Status:'Ready',Alias:profile.Alias,ModelId:profile.InstanceId,ContextLength:profile.ContextLength,Parallel:1};}});
@@ -54,6 +54,14 @@ test('authentication and browser-origin policy also cover embeddings',async t=>{
   assert.equal(f.received[0].authorization,'Bearer synthetic-api-token');
   assert.deepEqual(f.logs,[{event:'embedding_completed',modelId:model,status:200}]);
   assert.ok(!JSON.stringify(f.logs).includes('synthetic-api-token'));
+});
+
+test('new pools forward the readable embedding identifier and reject the retired one',async t=>{
+  const embeddingId='Nomic-Embed-Text-v1.5-Q4_K_M--via-Studio-2026-12-11_12-00-00.001';
+  const f=await fixture(t,{embeddingId});
+  assert.equal((await f.send({model,input:'one'})).status,400);
+  assert.equal((await f.send({model:embeddingId,input:'one'})).status,200);
+  assert.equal(f.received[0].body.model,embeddingId);
 });
 
 test('only owned model, exact dimension and supported bounded text requests are accepted',async t=>{

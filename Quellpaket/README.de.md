@@ -6,7 +6,7 @@
 Die Programmausgaben sind Englisch. Diese Datei ist die deutsche Dokumentation.
 <!-- /lokiente-language -->
 
-Version: 2026.12.11.1 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
+Version: 2026.12.11.2 · Zielsystem: Windows x64 (PC, Workstation oder geeignete VM) · Standardsprache der Arbeitsanweisungen: Englisch
 
 **Direkt zu** [Betriebsarten](#betriebsarten) · [Einrichtung und Audit](#1-start-in-wenigen-schritten) · [Abnahme](#installierte-toolkette-prüfen) · [Updates und Fehlersuche](#10-wiederholung-updates-und-typische-stopps) · [Dateiaufbau](#11-dateiaufbau-und-sicherung)
 
@@ -795,6 +795,8 @@ Starte die Provisionierung mit `-ModelAction Configure` und wähle das Modell f�
 Nanbeige ist ein Textmodell für mehrstufige Programmieraufgaben und Werkzeugaufrufe. Inkling unterstützt Text, Bilder, Programmierassistenz und Werkzeuge. LoKiEnte empfiehlt sie bei ausreichendem Speicher für Implementierung und unabhängiges Review. Die schnellen Rollen bevorzugen kleinere Modelle. [Modellkarte Nanbeige](https://huggingface.co/Nanbeige/Nanbeige4.3-33B) · [Modellkarte Inkling](https://huggingface.co/thinkingmachines/Inkling-2-Mini)
 
 Der Downloader lädt die festgelegte Q4_K_M-Datei und bei Inkling zusätzlich den passenden BF16-Bildprojektor. Unterbrochene Downloads werden fortgesetzt. Vor der Übernahme in LM Studio prüft das Setup Bytezahl und SHA-256. Mit `pwsh -NoProfile -File .\app\tests\Test-CatalogDownloadSources.ps1` kannst du aus dem Installationsordner die veröffentlichten Prüfsummen abgleichen und je vier Bytes von den tatsächlichen Download-URLs abrufen. [GGUF-Dateien von Nanbeige](https://huggingface.co/axteam/Nanbeige4.3-33B-GGUF/tree/4557e3ac7894d484773c776f4c6d1a85918441ee) · [GGUF-Dateien von Inkling](https://huggingface.co/lmstudio-community/Inkling-2-Mini-GGUF/tree/23c938b028945d4b0fa9f71fb603b5cd1a683e71)
+
+LM Studio und LM Link zeigen Modellname und Quantisierung, gefolgt vom anfordernden PC und der UTC-Erstellungszeit seines Laufzeitverzeichnisses. Ein zweites Profil mit demselben Namen bekommt eine Instanznummer. Um die Namen in einem bestehenden Modellpool zu aktualisieren, den aktiven Modus stoppen und mit `-ModelAction Configure` provisionieren. Im Hybridbetrieb zuerst den Client stoppen, den Host aktualisieren und anschließend den Client mit dem aktuellen Hostmanifest konfigurieren.
 
 Kilo zeigt die Modelle mit den Rollenpräfixen `[CODER HIGH]`, `[CODER FAST]`,
 `[REVIEW]` und optional `[FAST]` sowie dem jeweiligen Modellnamen. Die

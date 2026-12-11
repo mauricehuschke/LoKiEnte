@@ -558,6 +558,23 @@ function Write-LrRuntimeState {
     } finally {if(Test-Path -LiteralPath $temporaryState){Remove-Item -LiteralPath $temporaryState -Force}}
 }
 
+function Get-LrInstanceScope {
+    param([string]$StateRoot)
+    # Distinguish installations on the same machine and clients loading the same file on a peer.
+    $pc=[Environment]::MachineName -replace '[^A-Za-z0-9-]','-'
+    $created=[IO.Directory]::GetCreationTimeUtc($StateRoot).ToString('yyyy-MM-dd_HH-mm-ss.fff',[Globalization.CultureInfo]::InvariantCulture)
+    return "via-$pc-$created"
+}
+
+function New-LrInstanceName {
+    param([string]$ModelName,[string]$Scope,[string[]]$UsedNames)
+    $label=($ModelName -replace '[^A-Za-z0-9._-]+','-').Trim('-','_','.')
+    if(-not $label){throw 'Missing readable model name.'}
+    $name="$label--$Scope"
+    for($number=2;$name -in $UsedNames;$number++){$name="$label-instance-$number--$Scope"}
+    return $name
+}
+
 function Configure-LocalRuntime {
     [CmdletBinding()]
     param(
@@ -632,7 +649,7 @@ function Configure-LocalRuntime {
     })
     if ($foreignLoaded.Count) { throw 'Other local models are already loaded. This script does not unload them. End the existing session or explicitly unload them yourself.' }
     if ($matchingLoaded.Count -gt 1) { throw 'Multiple instances of the target model are loaded. Provide a unique instance for local coding.' }
-    $modelId = 'shadow-local-coder'
+    $modelId = New-LrInstanceName -ModelName (([IO.Path]::GetFileName($selectedPath)) -replace '\.gguf$','') -Scope (Get-LrInstanceScope $StateRoot)
     $effectiveContext = $ContextLength
     $memoryEstimate = $null
     $reusedModel = $matchingLoaded.Count -eq 1
